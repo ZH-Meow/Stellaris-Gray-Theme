@@ -1,60 +1,132 @@
-/* Stellaris Gray floating sidebar overlay for Antigravity 2.43.1 (Home + Chat, Obsidian Prism compatible) */
-html:is(
-  [style*="--background: #10131a" i], [style*="--background:#10131a" i]
-):is(
-  [style*="--primary: #89aee8" i], [style*="--primary:#89aee8" i]
-):is(
-  [style*="--sidebar: #0d1016" i], [style*="--sidebar:#0d1016" i],
-  [style*="--sidebar: #0a0c12" i], [style*="--sidebar:#0a0c12" i]
-)
-  body[data-agy-theme]:not([data-has-browser-hole="true"]):not(:has([data-split-panes="true"]))
-  [data-testid="sidebar-split"][data-split-root="true"]:has(> [data-split-fill-edge="left"] .agy-sheet[data-sheet-inset] :is([data-testid="conversation-view"] [data-plugin-theme-wallpaper="chat"] [data-testid="plugin-theme-chat-wallpaper"], [data-plugin-theme-wallpaper="home"] [data-testid="plugin-theme-home-wallpaper"])):not(:has([data-side-panel-docked], [data-side-panel-maximized])) {
-  container-name: agy-sidebar-split;
-  container-type: inline-size;
+/* Stellaris Gray / Antigravity 2.43.1. Freeze cqi before crossing containers. */
+@property --sg-frame-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --sg-occupied {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
-@container agy-sidebar-split (
-  (min-width: 1568px) and style(--max-conversation-width: 40rem)
-) or (
-  (min-width: 1696px) and style(--max-conversation-width: 48rem)
-) or (
-  (min-width: 1888px) and style(--max-conversation-width: 60rem)
-) {
+/* Unregistered theme tokens are case sensitive. Never match solid sidebar colors. */
+@container (style(--background: #10131a) or style(--background: #10131A))
+  and (style(--primary: #89aee8) or style(--primary: #89AEE8))
+  and (style(--sidebar: #0d1017) or style(--sidebar: #0D1017)
+    or style(--sidebar: #0a0c13) or style(--sidebar: #0A0C13)) {
+  body[data-agy-theme] .agy-inset-shell > [data-testid="sidebar-split"][data-split-root="true"] {
+    container: sg-frame / inline-size;
+  }
+}
+
+body[data-agy-theme]:not([data-has-browser-hole="true"]) .agy-inset-shell
+  > [data-testid="sidebar-split"][data-split-root="true"]:not([data-split-panes="true"] *):has(
+    > [data-split-fill-edge="left"] > .agy-sheet[data-sheet-inset]:not([data-side-panel-docked], [data-side-panel-maximized])
+    :is([data-testid="conversation-view"] > [data-plugin-theme-wallpaper="chat"], [data-plugin-theme-wallpaper="home"])
+  ) {
+  --sg-eligible: 1;
+}
+
+.agy-sheet[data-sheet-inset]:has([data-plugin-theme-wallpaper="home"]) {
+  --home-glow: transparent !important;
+}
+
+.agy-overlay:has(> [data-testid="model-selector-panel"]) {
+  animation: none !important;
+}
+
+@container sg-frame (min-width: 1152px) and style(--sg-eligible: 1)
+  and (style(--max-conversation-width: 40rem) or style(--max-conversation-width: 48rem) or style(--max-conversation-width: 60rem)) {
   html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div:first-child,
   [data-testid="sidebar-split"][data-split-root="true"] > :first-child {
     z-index: 1;
     background-color: transparent !important;
   }
-
   html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div[data-split-sash]:not([data-sash-handle]),
   [data-testid="sidebar-split"][data-split-root="true"] > [data-split-sash] {
     background-color: transparent !important;
     background-image: none !important;
   }
-
-  [data-testid="sidebar-split"][data-split-root="true"] > [data-split-fill-edge="left"] {
-    position: absolute !important;
-    z-index: 0;
-    inset: 0 !important;
+  [data-testid="sidebar-split"] > :first-child [role="navigation"].bg-sidebar,
+  [data-testid="sidebar-split"] > :first-child [role="navigation"] .bg-sidebar:not([aria-selected="true"], [data-selected="true"], [aria-current="page"], [data-active="true"], :is(button, a, [role="button"]):hover) {
+    background-color: transparent !important;
   }
 
+  /* Keep the native flex item in flow. Only its sheet spans the whole frame. */
+  [data-testid="sidebar-split"] > [data-split-fill-edge="left"] {
+    container: sg-free / inline-size;
+    --sg-frame-width: 100cqi;
+    overflow: visible !important;
+    z-index: 0;
+  }
+  [data-testid="sidebar-split"] > [data-split-fill-edge="left"] > .agy-sheet[data-sheet-inset] {
+    --sg-occupied: max(0px, calc(var(--sg-frame-width) - 100cqi));
+    margin-left: calc(0px - var(--sg-occupied)) !important;
+    width: var(--sg-frame-width) !important;
+    flex: 0 0 var(--sg-frame-width) !important;
+    max-width: none !important;
+    min-width: 0;
+  }
   .agy-sheet[data-sheet-inset] [data-main-content-body],
   .agy-sheet[data-sheet-inset] [data-main-content-body] .agy-layout-vars {
+    transition-property: none !important;
     --card-gap-left: var(--card-gap) !important;
   }
-
-  .agy-sheet[data-sheet-inset] [data-main-content-body] > .agy-layout-vars:first-child,
-  .agy-sheet[data-sheet-inset] .agy-layout-vars.pl-2[style*="--static-cluster-width"] {
-    padding-left: max(var(--static-cluster-width, 150px), calc(var(--sidebar-width, 0px) + 12px)) !important;
+  .agy-sheet[data-sheet-inset] [data-main-content-header] .agy-layout-vars,
+  .agy-sheet[data-sheet-inset] [data-main-content-body] > .agy-layout-vars:first-child {
+    padding-left: max(var(--static-cluster-width, 150px), calc(var(--sg-occupied) + 11px)) !important;
+    transition-property: none !important;
   }
 
+  /* Equal gutters, then shift right, then shrink. Resolve card gap locally. */
+  .agy-sheet[data-sheet-inset] :is([data-testid="conversation-view"], .agy-home, .agy-floating-composer-host) {
+    --sg-column: max(30vw, var(--max-conversation-width, 48rem));
+    --sg-left: max(1rem, calc(var(--sg-occupied) + 7px - var(--card-gap, 0px)));
+    --sg-right: clamp(1rem, calc(var(--sg-frame-width) - 2 * var(--card-gap, 0px) - var(--sg-left) - var(--sg-column)), var(--sg-left));
+  }
+  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] {
+    padding-left: var(--sg-left) !important;
+  }
+  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .self-stretch.flex-grow.basis-0 {
+    padding-right: calc(var(--sg-right) - 1rem) !important;
+  }
+  .agy-sheet[data-sheet-inset] [data-testid="autoscroll-viewport"],
+  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
+    padding-left: var(--conversation-nav-reserve, 0px) !important;
+    transition-property: none !important;
+  }
+  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
+    padding-right: var(--sg-right) !important;
+  }
+  .agy-sheet[data-sheet-inset] .agy-home > [data-media-drop-scope] {
+    padding-left: calc(var(--sg-left) - 1rem) !important;
+    padding-right: calc(var(--sg-right) - 1rem) !important;
+    transition-property: none !important;
+  }
   .agy-sheet[data-sheet-inset] .agy-floating-composer-host {
-    left: 8px;
+    --card-gap: 0px;
+    left: 0 !important;
+    right: 0 !important;
+    padding-left: var(--sg-left) !important;
+    padding-right: var(--sg-right) !important;
+    transition-property: none !important;
   }
 
-  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"].bg-sidebar,
-  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"] :is(div, section, header, footer, strong, span)[class~="bg-sidebar"]:not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([data-active="true"]),
-  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"] :is(button, a, [role="button"])[class~="bg-sidebar"]:not(:hover):not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([data-active="true"]) {
-    background-color: transparent !important;
+  /* Preserve native overview padding and the chatColumn image's 3rem bleed. */
+  .agy-sheet[data-sheet-inset] [data-plugin-theme-wallpaper="chat"] > .absolute.inset-0.flex.justify-center {
+    left: calc(var(--sg-left) - 1rem) !important;
+    right: calc(var(--sg-right) - 1rem) !important;
+    transition-property: none !important;
+  }
+  .agy-sheet[data-sheet-inset] [data-testid="conversation-navigator"] {
+    left: var(--sg-left) !important;
+    transition-property: none !important;
+  }
+  [data-testid="conversation-view"] > #ag-prism-periodic-picker-root[data-stage-mode="drawer"] {
+    align-self: flex-start;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
   }
 }

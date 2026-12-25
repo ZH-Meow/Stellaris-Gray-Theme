@@ -63,6 +63,8 @@ function stripAsciiCommentsAndBuildBlock(rawOverlayCss) {
 
 function removeExistingOverlayBlock(css) {
   let out = css;
+  // Some early builds used underscores in the same START/END markers.
+  out = out.replaceAll('[STELLARIS_GRAY_FLOATING_SIDEBAR:', '[STELLARIS-GRAY-FLOATING-SIDEBAR:');
   const sIdx = out.indexOf(BLOCK_START);
   const eIdx = out.indexOf(BLOCK_END);
   if (sIdx !== -1 && eIdx !== -1 && eIdx > sIdx) {
@@ -72,7 +74,7 @@ function removeExistingOverlayBlock(css) {
   if (legIdx !== -1) {
     out = out.slice(0, legIdx).trimEnd();
   }
-  return out;
+  return out.trimEnd();
 }
 
 function applyPrismCompatPatches(css) {
@@ -92,27 +94,89 @@ function applyPrismCompatPatches(css) {
     '.agy-home>div:not(.ag-cs-ripple-host):not([data-plugin-theme-wallpaper])>div:first-child{padding-bottom:72px !important;}'
   );
 
-  // 2. Prevent forced top-center --home-glow blue fog from hazing Home wallpaper titles
+  // Move only the old standalone menu override into the managed block.
+  out = out.replace(/^\.agy-overlay:has\(\s*>\s*\[data-testid="model-selector-panel"\]\s*\)\s*\{\s*animation:\s*none\s*!important;?\s*\}\s*$/gm, '');
+
+  // Restore Prism's original glow rule. The managed overlay now scopes it to the sheet.
   out = out.replace(
-    '&[data-ag-cs-home="off"],&[data-ag-cs-home="off"]>body{--home-glow:color-mix(in srgb,var(--primary,#669DF6) 11%,transparent)!important}',
-    '&[data-ag-cs-home="off"]:not(:has([data-plugin-theme-wallpaper="home"])),&[data-ag-cs-home="off"]>body:not(:has([data-plugin-theme-wallpaper="home"])){--home-glow:color-mix(in srgb,var(--primary,#669DF6) 11%,transparent)!important}'
+    '&[data-ag-cs-home="off"]:not(:has([data-plugin-theme-wallpaper="home"])),&[data-ag-cs-home="off"]>body:not(:has([data-plugin-theme-wallpaper="home"])){--home-glow:color-mix(in srgb,var(--primary,#669DF6) 11%,transparent)!important}',
+    '&[data-ag-cs-home="off"],&[data-ag-cs-home="off"]>body{--home-glow:color-mix(in srgb,var(--primary,#669DF6) 11%,transparent)!important}'
   );
 
-  return out;
+  return out.trimEnd();
 }
 
 function rebuildAndHotInjectPrism() {
   const cdpPath = path.join(prismDir, 'cdp.js');
   const injectPath = path.join(prismDir, 'inject.js');
-  if (fs.existsSync(cdpPath)) {
-    const rebuildCode =
-      "const p=require('path'),c=require('./cdp');" +
-      "c.buildInjectExpression(null,{cachePath:p.join(process.cwd(),'.bundle-cache')});";
-    const r1 = spawnSync(process.execPath, ['-e', rebuildCode], { cwd: prismDir, encoding: 'utf8' });
-    if (r1.status === 0) log('已更新 Obsidian Prism 样式编译缓存 (.bundle-cache/ch1.json)。');
-    else log(`缓存重编译提示: ${r1.stderr || r1.stdout}`);
+  if (!fs.existsSync(cdpPath)) return;
+
+  const syncScript = `
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { pathToFileURL } = require('node:url');
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isAlive = (p) => { try { process.kill(p, 0); return true; } catch (e) { return Boolean(e && e.code === 'EPERM'); } };
+    (async () => {
+      const prismRoot = process.cwd();
+      const cdp = require('./cdp');
+      const pidFile = cdp.PID_FILE || path.join(prismRoot, '.daemon.pid');
+      let oldPid = typeof cdp.readPidFromLockFile === 'function' ? cdp.readPidFromLockFile(pidFile) : null;
+      const mainMjs = path.join(prismRoot, 'sidecars', 'daemon', 'main.mjs');
+      const pidLockMjs = path.join(prismRoot, 'src', 'daemon', 'pid-lock.mjs');
+      let stoppedDaemon = false;
+      if (oldPid && isAlive(oldPid) && fs.existsSync(mainMjs) && fs.existsSync(pidLockMjs)) {
+        try {
+          const mainMod = await import(pathToFileURL(mainMjs).href);
+          const pidLockMod = await import(pathToFileURL(pidLockMjs).href);
+          const d = new mainMod.PrismDaemon({ rootDir: prismRoot });
+          stoppedDaemon = Boolean(d.stopExistingDaemon({
+            verifyPid: (p, pf) =>
+              pidLockMod.verifyDaemonPidLockToken(pf, p) &&
+              (process.platform !== 'win32' || pidLockMod.WINDOWS_DAEMON_IMAGE_RE.test(pidLockMod.queryWindowsProcessImageNameSync(p)))
+          }));
+          if (stoppedDaemon) {
+            const deadline = Date.now() + 1500;
+            while (Date.now() < deadline && isAlive(oldPid)) await sleep(40);
+          }
+        } catch {}
+      }
+      fs.rmSync(path.join(prismRoot, '.bundle-cache.json'), { force: true });
+      fs.rmSync(path.join(prismRoot, '.bundle-cache'), { recursive: true, force: true });
+      const cfg = typeof cdp.readConfig === 'function' ? cdp.readConfig() : null;
+      const cacheOpts = { cachePath: path.join(prismRoot, '.bundle-cache.json') };
+      cdp.buildInjectExpression(cfg, cacheOpts);
+      if (typeof cdp.buildPeriodicPickerExpression === 'function') cdp.buildPeriodicPickerExpression(cfg, cacheOpts);
+      if (typeof cdp.flushPendingBundleCache === 'function') cdp.flushPendingBundleCache();
+      let respawnedPid = null;
+      if (stoppedDaemon) {
+        for (let i = 0; i < 20; i++) {
+          await sleep(200);
+          const cand = typeof cdp.readPidFromLockFile === 'function' ? cdp.readPidFromLockFile(pidFile) : null;
+          if (cand && cand !== oldPid && isAlive(cand)) { respawnedPid = cand; break; }
+        }
+      }
+      console.log(JSON.stringify({ stoppedDaemon, respawnedPid }));
+    })().catch((e) => { console.error(e.message || String(e)); process.exit(1); });
+  `;
+
+  const r1 = spawnSync(process.execPath, ['-e', syncScript], { cwd: prismDir, encoding: 'utf8' });
+  let respawned = false;
+  if (r1.status === 0) {
+    try {
+      const info = JSON.parse((r1.stdout || '').trim().split(/\r?\n/).pop() || '{}');
+      respawned = Boolean(info.respawnedPid);
+      log(respawned
+        ? `已更新 Obsidian Prism 编译缓存并热重启后台守护进程 (PID ${info.respawnedPid})。`
+        : '已更新 Obsidian Prism 样式编译缓存 (.bundle-cache.json)。');
+    } catch {
+      log('已更新 Obsidian Prism 样式编译缓存。');
+    }
+  } else {
+    log(`缓存重编译提示: ${r1.stderr || r1.stdout}`);
   }
-  if (fs.existsSync(injectPath)) {
+
+  if (!respawned && fs.existsSync(injectPath)) {
     const r2 = spawnSync(process.execPath, ['inject.js'], { cwd: prismDir, encoding: 'utf8' });
     if (r2.status === 0 && r2.stdout) {
       log(`热注入结果: ${r2.stdout.trim().split(/\r?\n/).pop()}`);
@@ -129,7 +193,7 @@ function runInstall() {
   if (!isDryRun) {
     copyDirRecursive(sourceThemeDir, targetThemeDir);
   }
-  log('原生主题插件 (stellaris-gray) 安装完成！');
+  log(isDryRun ? '预演：跳过主题写入。' : '原生主题插件 (stellaris-gray) 安装完成！');
 
   if (isThemeOnly) {
     log('已指定 --theme-only，跳过透明悬浮侧边栏 CSS 注入。');
@@ -145,9 +209,11 @@ function runInstall() {
     }
     const rawOverlay = fs.readFileSync(overlayCssPath, 'utf8');
     const overlayBlock = stripAsciiCommentsAndBuildBlock(rawOverlay);
-    let nextCss = removeExistingOverlayBlock(origCss);
-    nextCss = applyPrismCompatPatches(nextCss);
-    nextCss = `${nextCss}\n${overlayBlock}\n`;
+    const integrate = css => `${applyPrismCompatPatches(removeExistingOverlayBlock(css))}\n${overlayBlock}\n`;
+    const nextCss = integrate(origCss);
+    if (isDryRun && integrate(nextCss) !== nextCss) {
+      throw new Error('重复注入自检失败');
+    }
 
     for (let i = 0; i < nextCss.length; i++) {
       if (nextCss.charCodeAt(i) >= 128) {
@@ -159,7 +225,7 @@ function runInstall() {
       fs.writeFileSync(prismStylePath, nextCss, 'utf8');
       rebuildAndHotInjectPrism();
     }
-    log('透明悬浮侧边栏已集成至 Obsidian Prism 并实时生效！');
+    log(isDryRun ? '预演：兼容迁移与全量 ASCII 校验通过，未写入或重编译。' : '透明悬浮侧边栏已集成至 Obsidian Prism 并实时生效！');
   } else {
     log('未检测到 Obsidian Prism。原生主题与双壁纸已可直接启用！');
     log('若希望在无 Obsidian Prism 环境下开启透明悬浮侧边栏，可在以 --remote-debugging-port=0 启动 Antigravity 后运行：');
@@ -170,7 +236,9 @@ function runInstall() {
   console.log('启用步骤：');
   console.log('1. 打开 Antigravity -> Settings > Appearance > Preset');
   console.log('   （或打开插件页 customization://stellaris-gray）');
-  console.log('2. 选择 "Stellaris: Gray (星环冷钢)" 并点击 Apply 即可！');
+  console.log('2. 选择以下预设之一并点击 Apply：');
+  console.log('   普通实体侧栏：Stellaris: Gray (星环冷钢)');
+  console.log('   透明悬浮侧栏：Stellaris: Gray (星环冷钢 · 悬浮侧栏)');
   console.log('========================================================\n');
 }
 

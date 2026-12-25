@@ -16,10 +16,14 @@
 - **星环冷钢配色体系（全项通过 WCAG AA+ 高对比度校验）**：深空钢灰底色 `#10131a`、纳米霜白正文 `#e9edf5`（`15.8:1` 对比度）、星门冰蓝 `#89aee8` 与环带青蓝 `#7ec4cf` 语法高亮，辅以星尘浅紫 `#c4a7e7` 与遗迹暗金 `#dfb678`。
 - **针对 Antigravity 渲染机制深度定制的双壁纸**：
   - **Home 首页**：针对首页内置纵向渐隐遮罩做了云海与银发剪影逆向提亮补偿，并对 `STELLARIS` 标题区做去雾锐化与 `homeGlow` 顶雾消除。
-  - **Chat 对话页**：`opacity: 0.24` 低干扰深空底图 + 可选边缘轻量动态 SVG 纳米星尘微光（`nanite-dust.svg`，原生支持 `prefers-reduced-motion`）。
-- **宽屏无接缝透明悬浮侧边栏（可选增强模块）**：
-  - 基于 CSS `@container` 容器查询：当窗口宽度充足且右侧未停靠面板时（`40rem` 列 ≥ `1568px`、`48rem` 列 ≥ `1696px`、`60rem` 列 ≥ `1888px`），Home 与 Chat 壁纸全幅铺满整个窗口（`left: 0` 至 `right: 0`），左侧边栏化为全透明悬浮层，阅读列与输入框锁定全窗正中央，开关或拖拽侧边栏时正文 **0 像素位移**。
-  - 窗口缩窄、开启分屏、打开内置浏览器或停靠右侧 Artifact 面板时，**自动回退为 `#0d1016` 常规实体分栏**，绝不压字。
+  - **Chat 对话页**：`opacity: 0.24` 低干扰深空底图 + 对话列边缘轻量动态 SVG 纳米星尘微光（`nanite-dust.svg`，原生支持 `prefers-reduced-motion`）。
+- **两档预设一键切换「常规侧栏 / 宽屏透明悬浮侧栏」**：
+  - 选择 **`Stellaris: Gray (星环冷钢)`**：保持传统实体侧边栏布局。
+  - 选择 **`Stellaris: Gray (星环冷钢 · 悬浮侧栏)`**：在 Home 或 Chat 有壁纸、主分栏宽度 `>= 1152px` 且阅读宽度为 `40rem`、`48rem` 或 `60rem` 时启用悬浮。低于断点、全文宽 `100%`、分屏、内置浏览器穿孔、右侧面板停靠或最大化时保留原生分栏。
+
+原生 Flex Fill 保留实际剩余宽度。两个容器分别测量主分栏和剩余空间，得到 `--sg-frame-width` 与 `--sg-occupied`。只有 `.agy-sheet` 用负边距向左铺展，让壁纸覆盖全幅。正文和输入框优先居中，空间不足时先向右避让，再同步缩窄。以 `48rem`、16px 字号、零卡片间距为例，1200px 窗口下将侧栏从 256px 拖至 456px，正文从 768px 缩至 720px。
+
+对话列壁纸和导航轨道跟随安全区；周期表流内抽屉不会伸入侧栏下方。模型菜单外层取消重复入场动画，保留其他弹层动效。
 
 ---
 
@@ -37,25 +41,24 @@ node install.mjs
 
 > **安装脚本会自动完成什么？**
 > 1. 将原生主题插件安装至 `~/.gemini/config/plugins/stellaris-gray`。
-> 2. **自动兼容与集成 Obsidian Prism（黑曜棱镜）**：若检测到已安装 `~/.gemini/config/plugins/obsidian-prism`，会先备份原样式表为 `.style.css.stellaris-gray.bak`，再幂等注入**「透明悬浮侧边栏 + 首页壁纸防塌缩与去顶雾补丁」**，自动重编译 `.bundle-cache/ch1.json` 并热刷新当前窗口，无需重启客户端即可生效！
-> 3. 若只想安装原生主题与壁纸、不注入悬浮侧栏 CSS，运行：`node install.mjs --theme-only`。
+> 2. **自动兼容与集成 Obsidian Prism（黑曜棱镜）**：若检测到已安装 `~/.gemini/config/plugins/obsidian-prism`，会先备份原样式表为 `.style.css.stellaris-gray.bak`，再幂等注入**「透明悬浮侧边栏 + 首页壁纸防塌缩与去顶雾补丁」**，自动重编译 `.bundle-cache.json` 并平滑热重启后台守护进程刷新当前窗口，无需重启客户端即可永久生效！
+> 3. 先运行 `node install.mjs --dry-run` 可预演旧版全局 Home 规则迁移、重复注入和 ASCII 校验，不写入插件或缓存。首页去雾仅作用于带壁纸的页面。
+> 4. 若只想安装原生主题与壁纸、不注入悬浮侧栏 CSS，运行：`node install.mjs --theme-only`。
 
 ---
 
-## 二、 在 Antigravity 中启用主题
+## 二、 在 Antigravity 中启用与切换预设
 
-1. 打开 Antigravity，进入 **Settings > Appearance > Preset**（或在对话中点击 `customization://stellaris-gray`）。
-2. 任选一档预设点击 **Apply**：
-   - **`Stellaris: Gray (星环冷钢)`** *(推荐)*：首页遮罩提亮版壁纸 + 对话页壁纸 + 边缘动态纳米星尘。
-   - **`Stellaris: Gray (星环冷钢 · 纯静)`**：同上，去除动态 SVG 星尘层，纯静态专注编码。
-   - **`Stellaris: Gray (星环冷钢 · 原图直出)`**：首页采用未做底部遮罩逆向提亮的原图，风格更幽暗深沉。
-   - **`Stellaris: Gray (星环冷钢 · 悬浮侧栏)`**：同首档配置，便于单独标记悬浮侧栏预设。
+打开 Antigravity，进入 **Settings > Appearance > Preset**（或在对话中点击 `customization://stellaris-gray`），按需选择其中一档点击 **Apply**：
+
+- **`Stellaris: Gray (星环冷钢 · 悬浮侧栏)`**：开启宽屏全幅壁纸 + 透明悬浮侧边栏（窄窗或停靠右侧面板时自动回退为实体侧栏）。
+- **`Stellaris: Gray (星环冷钢)`**：使用常规固定实体侧边栏。
 
 ---
 
 ## 三、 未安装 Obsidian Prism 时如何开启透明悬浮侧边栏？
 
-由于 Antigravity 原生主题插件（`themes/*.json`）目前仅开放颜色 Token 与壁纸配置、不直接加载外部布局 CSS，若未安装 Obsidian Prism 又想开启透明悬浮侧边栏：
+由于 Antigravity 原生主题插件（`themes/*.json`）目前仅开放颜色 Token 与壁纸配置、不直接加载外部布局 CSS，若未安装 Obsidian Prism 又想使用 **`Stellaris: Gray (星环冷钢 · 悬浮侧栏)`** 的透明悬浮效果：
 
 1. 为 Antigravity 快捷方式添加启动参数：`--remote-debugging-port=0`，重启一次客户端。
 2. 使用 Node.js 22+ 运行内置的零依赖独立守护脚本：
@@ -73,7 +76,7 @@ node install.mjs
 ## 四、 卸载与客户端升级回归测试
 
 - **一键卸载**：Windows 双击 **`uninstall-windows.bat`**，或命令行执行 `node install.mjs --uninstall`（自动清理主题目录并无损移除 Obsidian Prism 中的悬浮侧栏样式块、热刷新恢复原貌）。
-- **离线自动化布局自检（156 项断言）**：若后续 Antigravity 版本更新改动了工作台 DOM 选择器，可运行无头 Chrome 自检脚本快速定位需适配的节点：
+- **离线自动化布局自检（13,927 项断言）**：在装有 Antigravity 2.43.1 和 Chrome 的 Windows 上运行。覆盖 1000–3200px 视口、0–456px 侧栏、双预设、Home/Chat 切换及菜单、抽屉逐帧几何检查：
   ```bash
   python floating-sidebar/check.py
   ```
