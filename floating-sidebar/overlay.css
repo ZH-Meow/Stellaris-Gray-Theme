@@ -15,17 +15,52 @@
   and (style(--primary: #89aee8) or style(--primary: #89AEE8))
   and (style(--sidebar: #0d1017) or style(--sidebar: #0D1017)
     or style(--sidebar: #0a0c13) or style(--sidebar: #0A0C13)) {
-  body[data-agy-theme] .agy-inset-shell > [data-testid="sidebar-split"][data-split-root="true"] {
+  html:not([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-has-three-layer-browser-hole="true"])
+  body[data-agy-theme]:not([data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-has-three-layer-browser-hole="true"])
+  .agy-inset-shell:not([data-headerless], [data-split-panes="true"], [data-split-panes="true"] *,
+    [data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"], [data-has-three-layer-browser-hole="true"]):not(:has(
+    [data-browser-hole]:not([data-browser-hole="false"]), [data-has-browser-hole="true"],
+    [data-has-drawer-browser-hole="true"], [data-has-three-layer-browser-hole="true"],
+    [data-split-panes="true"], [data-testid="bottom-terminal-panel"]
+  )):has(
+    > [data-testid="sidebar-split"][data-split-root="true"] > [data-split-fill-edge="left"]
+    > .agy-sheet[data-sheet-inset]:not([data-side-panel-docked], [data-side-panel-maximized])
+  ) {
     container: sg-frame / inline-size;
+    --sg-title-height: var(--titlebar-row-height, 40px);
   }
 }
 
-body[data-agy-theme]:not([data-has-browser-hole="true"]) .agy-inset-shell
-  > [data-testid="sidebar-split"][data-split-root="true"]:not([data-split-panes="true"] *):has(
-    > [data-split-fill-edge="left"] > .agy-sheet[data-sheet-inset]:not([data-side-panel-docked], [data-side-panel-maximized])
-    :is([data-testid="conversation-view"] > [data-plugin-theme-wallpaper="chat"], [data-plugin-theme-wallpaper="home"])
-  ) {
-  --sg-eligible: 1;
+/* Reading geometry never waits for a wallpaper or a tall window. */
+.agy-inset-shell:not(:has([data-main-content-body] [data-testid="mcp-app-global-view"])):has(
+  [data-main-content-header] + [data-main-content-body]
+  :is(.agy-home, [data-testid="conversation-view"]:not([data-testid="subagent-tab-conversation"] *))
+) {
+  --sg-view: 1;
+}
+
+.agy-inset-shell:has(
+  [data-main-content-body] [data-testid="conversation-view"]:not([data-testid="subagent-tab-conversation"] *)
+    > [data-plugin-theme-wallpaper="chat"] img[data-testid="plugin-theme-chat-wallpaper"][src]:not([src=""]),
+  [data-main-content-body] .agy-home > [data-plugin-theme-wallpaper="home"]
+    > img[data-testid="plugin-theme-home-wallpaper"][src]:not([src=""])
+) {
+  --sg-art: 1;
+}
+
+/* Top-aligned Home: subtitle at max(5vh, 2.8125vw), feet at source y=949. */
+@media (min-height: 960px) and (max-aspect-ratio: 21/9),
+       (min-width: 1707px) and (max-aspect-ratio: 21/9) {
+  .agy-inset-shell:has([data-main-content-body] .agy-home) {
+    --sg-top: 1;
+  }
+}
+.agy-inset-shell:has([data-main-content-body] [data-testid="conversation-view"]:not([data-testid="subagent-tab-conversation"] *)) {
+  --sg-top: 1;
+}
+html:is([data-ag-prism-wallpaper="on"], [data-ag-cs-conv-ripple="1"]) .agy-inset-shell,
+body:has([data-testid="auto-locale-butter-bar"], [data-testid="titlebar-service-announcement-slot"]:not(:empty)) .agy-inset-shell {
+  --sg-top: 0 !important;
 }
 
 .agy-sheet[data-sheet-inset]:has([data-plugin-theme-wallpaper="home"]) {
@@ -36,97 +71,251 @@ body[data-agy-theme]:not([data-has-browser-hole="true"]) .agy-inset-shell
   animation: none !important;
 }
 
-@container sg-frame (min-width: 1152px) and style(--sg-eligible: 1)
+@container sg-frame (min-width: 1152px)
   and (style(--max-conversation-width: 40rem) or style(--max-conversation-width: 48rem) or style(--max-conversation-width: 60rem)) {
-  html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div:first-child,
-  [data-testid="sidebar-split"][data-split-root="true"] > :first-child {
+  /* Keep the native flex allocation and both coordinate spaces stable. */
+  [data-testid="sidebar-split"][data-split-root="true"]
+    > :first-child {
     z-index: 1;
-    background-color: transparent !important;
-  }
-  html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div[data-split-sash]:not([data-sash-handle]),
-  [data-testid="sidebar-split"][data-split-root="true"] > [data-split-sash] {
-    background-color: transparent !important;
-    background-image: none !important;
-  }
-  [data-testid="sidebar-split"] > :first-child [role="navigation"].bg-sidebar,
-  [data-testid="sidebar-split"] > :first-child [role="navigation"] .bg-sidebar:not([aria-selected="true"], [data-selected="true"], [aria-current="page"], [data-active="true"], :is(button, a, [role="button"]):hover) {
-    background-color: transparent !important;
   }
 
-  /* Keep the native flex item in flow. Only its sheet spans the whole frame. */
-  [data-testid="sidebar-split"] > [data-split-fill-edge="left"] {
+  [data-testid="sidebar-split"][data-split-root="true"]
+    > [data-split-fill-edge="left"] {
     container: sg-free / inline-size;
     --sg-frame-width: 100cqi;
     overflow: visible !important;
     z-index: 0;
   }
-  [data-testid="sidebar-split"] > [data-split-fill-edge="left"] > .agy-sheet[data-sheet-inset] {
+
+  [data-testid="sidebar-split"][data-split-root="true"]
+    > [data-split-fill-edge="left"]
+    > .agy-sheet[data-sheet-inset] {
     --sg-occupied: max(0px, calc(var(--sg-frame-width) - 100cqi));
+
     margin-left: calc(0px - var(--sg-occupied)) !important;
     width: var(--sg-frame-width) !important;
     flex: 0 0 var(--sg-frame-width) !important;
     max-width: none !important;
     min-width: 0;
-  }
-  .agy-sheet[data-sheet-inset] [data-main-content-body],
-  .agy-sheet[data-sheet-inset] [data-main-content-body] .agy-layout-vars {
-    transition-property: none !important;
-    --card-gap-left: var(--card-gap) !important;
-  }
-  .agy-sheet[data-sheet-inset] [data-main-content-header] .agy-layout-vars,
-  .agy-sheet[data-sheet-inset] [data-main-content-body] > .agy-layout-vars:first-child {
-    padding-left: max(var(--static-cluster-width, 150px), calc(var(--sg-occupied) + 11px)) !important;
+
     transition-property: none !important;
   }
 
-  /* Equal gutters, then shift right, then shrink. Resolve card gap locally. */
-  .agy-sheet[data-sheet-inset] :is([data-testid="conversation-view"], .agy-home, .agy-floating-composer-host) {
-    --sg-column: max(30vw, var(--max-conversation-width, 48rem));
-    --sg-left: max(1rem, calc(var(--sg-occupied) + 7px - var(--card-gap, 0px)));
-    --sg-right: clamp(1rem, calc(var(--sg-frame-width) - 2 * var(--card-gap, 0px) - var(--sg-left) - var(--sg-column)), var(--sg-left));
-  }
-  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] {
-    padding-left: var(--sg-left) !important;
-  }
-  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .self-stretch.flex-grow.basis-0 {
-    padding-right: calc(var(--sg-right) - 1rem) !important;
-  }
-  .agy-sheet[data-sheet-inset] [data-testid="autoscroll-viewport"],
-  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
-    padding-left: var(--conversation-nav-reserve, 0px) !important;
-    transition-property: none !important;
-  }
-  .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
-    padding-right: var(--sg-right) !important;
-  }
-  .agy-sheet[data-sheet-inset] .agy-home > [data-media-drop-scope] {
-    padding-left: calc(var(--sg-left) - 1rem) !important;
-    padding-right: calc(var(--sg-right) - 1rem) !important;
-    transition-property: none !important;
-  }
-  .agy-sheet[data-sheet-inset] .agy-floating-composer-host {
-    --card-gap: 0px;
-    left: 0 !important;
-    right: 0 !important;
-    padding-left: var(--sg-left) !important;
-    padding-right: var(--sg-right) !important;
+  /* Avoid Prism color tweens on both entry and exit. */
+  [data-testid="sidebar-split"] > :first-child,
+  [data-testid="sidebar-split"] > [data-split-sash],
+  [data-testid="sidebar-split"] > :first-child [role="navigation"],
+  .agy-sheet[data-sheet-inset] [data-main-content-header],
+  .agy-inset-shell > .absolute.right-0.z-50 > [data-testid="window-controls-reserve"] {
     transition-property: none !important;
   }
 
-  /* Preserve native overview padding and the chatColumn image's 3rem bleed. */
-  .agy-sheet[data-sheet-inset] [data-plugin-theme-wallpaper="chat"] > .absolute.inset-0.flex.justify-center {
-    left: calc(var(--sg-left) - 1rem) !important;
-    right: calc(var(--sg-right) - 1rem) !important;
+  /* Solid plugin pages retain their native content width. */
+  [data-testid="sidebar-split"][data-split-root="true"]
+    > [data-split-fill-edge="left"]
+    > .agy-sheet[data-sheet-inset]
+    [data-main-content-header]
+    + [data-main-content-body] {
+    margin-left: calc(var(--sg-body-inset, var(--sg-occupied)) + var(--card-gap-left, 0px)) !important;
     transition-property: none !important;
   }
-  .agy-sheet[data-sheet-inset] [data-testid="conversation-navigator"] {
-    left: var(--sg-left) !important;
+
+  /* Keep header alignment stable across plugin and wallpaper routes. */
+  .agy-sheet[data-sheet-inset]
+    [data-main-content-header] {
+    z-index: 2;
+  }
+
+  .agy-sheet[data-sheet-inset]
+    [data-main-content-header]
+    .agy-layout-vars:not([data-testid="pane-titlebar-toolbar"]),
+  .agy-sheet[data-sheet-inset]
+    [data-main-content-body]
+    > .agy-layout-vars:first-child {
+    padding-left: max(
+      var(--static-cluster-width, 150px),
+      calc(var(--sg-occupied) + 11px)
+    ) !important;
     transition-property: none !important;
   }
-  [data-testid="conversation-view"] > #ag-prism-periodic-picker-root[data-stage-mode="drawer"] {
-    align-self: flex-start;
-    width: 100% !important;
-    min-width: 0;
-    max-width: 100%;
+
+  .agy-sheet[data-sheet-inset]
+    [data-testid="pane-titlebar-toolbar"] {
+    transition-property: opacity !important;
+  }
+
+  /* Do not paint cached global MCP frames after their slot is gone. */
+  .agy-sheet[data-sheet-inset]:not(:has(
+    [data-main-content-body]
+    [data-testid="mcp-app-global-view"]
+    [data-testid="mcp-app-slot"]
+  ))
+    > .absolute.inset-0.z-20
+    > [data-testid="mcp-app-frame-slot"][data-frame-key^="global:"] {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  /* Route-specific geometry, independent of primary image readiness. */
+  @container sg-frame style(--sg-view: 1) {
+
+    .agy-sheet[data-sheet-inset] {
+      --sg-body-inset: 0px;
+    }
+
+    .agy-sheet[data-sheet-inset]
+      [data-main-content-body],
+    .agy-sheet[data-sheet-inset]
+      [data-main-content-body] .agy-layout-vars {
+      --card-gap: 0px !important;
+      --card-gap-left: 0px !important;
+      --card-gap-right: 0px !important;
+      transition-property: none !important;
+    }
+
+    .agy-sheet[data-sheet-inset]
+      [data-main-content-body] {
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+
+    .agy-sheet[data-sheet-inset]
+      [data-main-content-body]::after {
+      display: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Equal gutters, then shift right, then shrink. */
+    .agy-sheet[data-sheet-inset] :is([data-testid="conversation-view"], .agy-home, .agy-floating-composer-host) {
+      --sg-column: max(30vw, var(--max-conversation-width, 48rem));
+      --sg-left: max(1rem, calc(var(--sg-occupied) + 7px));
+      --sg-right: clamp(1rem, calc(var(--sg-frame-width) - var(--sg-left) - var(--sg-column)), var(--sg-left));
+    }
+    .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] {
+      padding-left: var(--sg-left) !important;
+    }
+    .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .self-stretch.flex-grow.basis-0 {
+      padding-right: calc(var(--sg-right) - 1rem) !important;
+    }
+    .agy-sheet[data-sheet-inset] [data-testid="autoscroll-viewport"],
+    .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
+      padding-left: var(--conversation-nav-reserve, 0px) !important;
+      transition-property: none !important;
+    }
+    .agy-sheet[data-sheet-inset] [data-testid="conversation-view"] > .relative.w-full.px-4.pb-4 {
+      padding-right: var(--sg-right) !important;
+    }
+    .agy-sheet[data-sheet-inset] .agy-home > [data-media-drop-scope] {
+      padding-left: calc(var(--sg-left) - 1rem) !important;
+      padding-right: calc(var(--sg-right) - 1rem) !important;
+      transition-property: none !important;
+    }
+    .agy-sheet[data-sheet-inset] .agy-floating-composer-host {
+      --card-gap: 0px;
+      left: 0 !important;
+      right: 0 !important;
+      padding-left: var(--sg-left) !important;
+      padding-right: var(--sg-right) !important;
+      transition-property: none !important;
+    }
+
+    /* Preserve native overview padding and the chatColumn image's 3rem bleed. */
+    .agy-sheet[data-sheet-inset] [data-plugin-theme-wallpaper="chat"] > .absolute.inset-0.flex.justify-center {
+      left: calc(var(--sg-left) - 1rem) !important;
+      right: calc(var(--sg-right) - 1rem) !important;
+      transition-property: none !important;
+    }
+    .agy-sheet[data-sheet-inset] [data-testid="conversation-navigator"] {
+      left: var(--sg-left) !important;
+      transition-property: none !important;
+    }
+    [data-testid="conversation-view"] > #ag-prism-periodic-picker-root[data-stage-mode="drawer"] {
+      align-self: flex-start;
+      width: 100% !important;
+      min-width: 0;
+      max-width: 100%;
+    }
+    /* A single wrapper can contain the entire virtual message list. */
+    html[data-ag-cs-style]
+      [data-testid="conversation-view"]
+      [data-testid="autoscroll-viewport"]
+      > .mx-auto.w-full[data-ag-cs-glide-item]:only-child {
+      animation: none !important;
+    }
+
+    /* Transparent surfaces require an actual primary image node. */
+    @container sg-frame style(--sg-art: 1) {
+
+      html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div:first-child,
+      [data-testid="sidebar-split"][data-split-root="true"] > :first-child {
+        background-color: transparent !important;
+      }
+      html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div[data-split-sash]:not([data-sash-handle]),
+      [data-testid="sidebar-split"][data-split-root="true"] > [data-split-sash] {
+        background-color: transparent !important;
+        background-image: none !important;
+      }
+      [data-testid="sidebar-split"] > :first-child [role="navigation"].bg-sidebar,
+      [data-testid="sidebar-split"] > :first-child [role="navigation"] .bg-sidebar:not([aria-selected="true"], [data-selected="true"], [aria-current="page"], [data-active="true"], :is(button, a, [role="button"]):hover) {
+        background-color: transparent !important;
+      }
+
+      /* Only a viewport-wide frame may use a viewport wallpaper. */
+      @container sg-frame style(--sg-top: 1) and (min-width: calc(100vw - 1px))
+        and (max-width: calc(100vw + 1px)) {
+
+        .agy-sheet[data-sheet-inset]
+          [data-main-content-header],
+        .agy-sheet[data-sheet-inset]
+          [data-main-content-header] > * {
+          background-color: transparent !important;
+        }
+
+        .agy-inset-shell
+          > .absolute.right-0.z-50
+          > [data-testid="window-controls-reserve"] {
+          background-color: transparent !important;
+          background-image: none !important;
+        }
+
+        .agy-sheet[data-sheet-inset]
+          [data-main-content-body]
+          [data-testid="conversation-view"]:not(
+            [data-testid="subagent-tab-conversation"] *
+          )
+          > [data-plugin-theme-wallpaper="chat"],
+        .agy-sheet[data-sheet-inset]
+          [data-main-content-body]
+          .agy-home > [data-plugin-theme-wallpaper="home"] {
+          position: fixed !important;
+          inset: 0 !important;
+          pointer-events: none !important;
+          transition-property: none !important;
+        }
+
+        /* Preserve native image opacity on a uniform base. */
+        .agy-sheet[data-sheet-inset]
+          [data-testid="conversation-view"]
+          > [data-plugin-theme-wallpaper="chat"] {
+          background-color: var(--background);
+        }
+
+        /* Keep chatColumn inside the original vertical content band. */
+        .agy-sheet[data-sheet-inset]
+          [data-plugin-theme-wallpaper="chat"]
+          > .absolute.inset-0.flex.justify-center {
+          top: var(--sg-title-height, 40px) !important;
+          right: calc(100vw - var(--sg-frame-width) + var(--sg-right) - 1rem) !important;
+        }
+
+        /* Preserve the upper part of the original Home composition. */
+        .agy-sheet[data-sheet-inset]
+          .agy-home
+          > [data-plugin-theme-wallpaper="home"]
+          > img[data-testid="plugin-theme-home-wallpaper"] {
+          object-position: 50% 0% !important;
+        }
+      }
+    }
   }
 }

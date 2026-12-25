@@ -1,5 +1,5 @@
 {
-  // L-Cluster Gray (小灰) · 星环冷钢（宽屏无右侧停靠面板时开启全幅壁纸 + 透明悬浮侧边栏；窄窗或停靠右侧面板时自动回退为 #0d1017 实体侧栏）
+  // L-Cluster Gray (小灰) · 星环冷钢（宽屏悬浮侧栏不受窗口高度限制；Chat 壁纸通顶，Home 按构图安全区通顶；MCP 工作台保留实体侧栏）
   "id": "02-stellaris-gray-floating",
   "label": "Stellaris: Gray (星环冷钢 · 悬浮侧栏)",
   "mode": "dark",
