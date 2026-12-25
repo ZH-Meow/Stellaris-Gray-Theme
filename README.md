@@ -8,7 +8,7 @@
 
 ## 壁纸与视觉预览
 
-| Home 首页壁纸（`2560×1440` · 悬崖垂足仰望银河 + 首页遮罩亮度补偿） | Chat 对话壁纸（大远景巨构残骸深空孤影 · 柔光护眼不挡代码） |
+| Home 首页壁纸 | Chat 对话壁纸 |
 | :---: | :---: |
 | ![Home Wallpaper](plugins/stellaris-gray/assets/home-gray.webp) | ![Chat Wallpaper](plugins/stellaris-gray/assets/chat-gray.webp) |
 
