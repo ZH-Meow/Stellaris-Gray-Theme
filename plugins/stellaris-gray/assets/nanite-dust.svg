@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMid slice">
+  <style>
+    .mote-a { animation: driftA 11s ease-in-out infinite; }
+    .mote-b { animation: driftB 15s ease-in-out infinite; }
+    .mote-c { animation: twinkle 7.5s ease-in-out infinite; }
+    @keyframes driftA {
+      0%, 100% { transform: translate(0px, 0px); opacity: 0.22; }
+      50% { transform: translate(6px, -14px); opacity: 0.65; }
+    }
+    @keyframes driftB {
+      0%, 100% { transform: translate(0px, 0px); opacity: 0.16; }
+      50% { transform: translate(-8px, -18px); opacity: 0.52; }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.12; }
+      50% { opacity: 0.58; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mote-a, .mote-b, .mote-c { animation: none; opacity: 0.28; }
+    }
+  </style>
+  <g fill="#89aee8">
+    <circle class="mote-a" cx="110" cy="210" r="1.6" style="animation-delay: 0s;" />
+    <circle class="mote-b" cx="1080" cy="180" r="1.8" style="animation-delay: -3s;" />
+    <circle class="mote-a" cx="990" cy="460" r="1.4" style="animation-delay: -6s;" />
+    <circle class="mote-c" cx="165" cy="640" r="1.5" style="animation-delay: -2s;" />
+    <circle class="mote-b" cx="1045" cy="760" r="1.7" style="animation-delay: -8s;" />
+  </g>
+  <g fill="#c4a7e7">
+    <circle class="mote-b" cx="220" cy="370" r="1.5" style="animation-delay: -4s;" />
+    <circle class="mote-a" cx="940" cy="290" r="1.3" style="animation-delay: -7s;" />
+    <circle class="mote-c" cx="130" cy="830" r="1.6" style="animation-delay: -5s;" />
+    <circle class="mote-a" cx="1115" cy="590" r="1.4" style="animation-delay: -1.5s;" />
+  </g>
+  <g fill="#7ec4cf">
+    <circle class="mote-c" cx="85" cy="480" r="1.3" style="animation-delay: -3.5s;" />
+    <circle class="mote-b" cx="1130" cy="340" r="1.4" style="animation-delay: -9s;" />
+    <circle class="mote-c" cx="975" cy="870" r="1.3" style="animation-delay: -1s;" />
+  </g>
+</svg>

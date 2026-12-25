@@ -1,0 +1,60 @@
+/* Stellaris Gray floating sidebar overlay for Antigravity 2.43.1 (Home + Chat, Obsidian Prism compatible) */
+html:is(
+  [style*="--background: #10131a" i], [style*="--background:#10131a" i]
+):is(
+  [style*="--primary: #89aee8" i], [style*="--primary:#89aee8" i]
+):is(
+  [style*="--sidebar: #0d1016" i], [style*="--sidebar:#0d1016" i],
+  [style*="--sidebar: #0a0c12" i], [style*="--sidebar:#0a0c12" i]
+)
+  body[data-agy-theme]:not([data-has-browser-hole="true"]):not(:has([data-split-panes="true"]))
+  [data-testid="sidebar-split"][data-split-root="true"]:has(> [data-split-fill-edge="left"] .agy-sheet[data-sheet-inset] :is([data-testid="conversation-view"] [data-plugin-theme-wallpaper="chat"] [data-testid="plugin-theme-chat-wallpaper"], [data-plugin-theme-wallpaper="home"] [data-testid="plugin-theme-home-wallpaper"])):not(:has([data-side-panel-docked], [data-side-panel-maximized])) {
+  container-name: agy-sidebar-split;
+  container-type: inline-size;
+}
+
+@container agy-sidebar-split (
+  (min-width: 1568px) and style(--max-conversation-width: 40rem)
+) or (
+  (min-width: 1696px) and style(--max-conversation-width: 48rem)
+) or (
+  (min-width: 1888px) and style(--max-conversation-width: 60rem)
+) {
+  html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div:first-child,
+  [data-testid="sidebar-split"][data-split-root="true"] > :first-child {
+    z-index: 1;
+    background-color: transparent !important;
+  }
+
+  html[data-ag-cs-style] [data-testid="sidebar-split"][data-split-root="true"] > div[data-split-sash]:not([data-sash-handle]),
+  [data-testid="sidebar-split"][data-split-root="true"] > [data-split-sash] {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  [data-testid="sidebar-split"][data-split-root="true"] > [data-split-fill-edge="left"] {
+    position: absolute !important;
+    z-index: 0;
+    inset: 0 !important;
+  }
+
+  .agy-sheet[data-sheet-inset] [data-main-content-body],
+  .agy-sheet[data-sheet-inset] [data-main-content-body] .agy-layout-vars {
+    --card-gap-left: var(--card-gap) !important;
+  }
+
+  .agy-sheet[data-sheet-inset] [data-main-content-body] > .agy-layout-vars:first-child,
+  .agy-sheet[data-sheet-inset] .agy-layout-vars.pl-2[style*="--static-cluster-width"] {
+    padding-left: max(var(--static-cluster-width, 150px), calc(var(--sidebar-width, 0px) + 12px)) !important;
+  }
+
+  .agy-sheet[data-sheet-inset] .agy-floating-composer-host {
+    left: 8px;
+  }
+
+  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"].bg-sidebar,
+  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"] :is(div, section, header, footer, strong, span)[class~="bg-sidebar"]:not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([data-active="true"]),
+  [data-testid="sidebar-split"][data-split-root="true"] > :first-child [role="navigation"] :is(button, a, [role="button"])[class~="bg-sidebar"]:not(:hover):not([aria-selected="true"]):not([data-selected="true"]):not([aria-current="page"]):not([data-active="true"]) {
+    background-color: transparent !important;
+  }
+}
