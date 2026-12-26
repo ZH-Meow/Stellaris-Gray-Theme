@@ -4,7 +4,6 @@
   <img src="plugins/stellaris-gray/assets/logo.svg" width="84" alt="Stellaris Gray Logo" />
 </p>
 
-灵感源自《群星（Stellaris）》L-星团纳米实体**小灰（Gray）**的定制 Antigravity 深色 UI 主题与宽屏全幅悬浮侧边栏套装。
 
 ## 实机效果预览
 
