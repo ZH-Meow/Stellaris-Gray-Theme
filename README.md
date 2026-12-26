@@ -6,7 +6,21 @@
 
 灵感源自《群星（Stellaris）》L-星团纳米实体**小灰（Gray）**的定制 Antigravity 深色 UI 主题与宽屏全幅悬浮侧边栏套装。
 
-## 壁纸与视觉预览
+## 实机效果预览
+
+### 1. Home 首页
+![Home Preview](docs/previews/01-home.webp)
+
+### 2. Home 首页（透明悬浮侧栏）
+![Home Sidebar Preview](docs/previews/02-home-sidebar.webp)
+
+### 3. Chat 对话页
+![Chat Preview](docs/previews/03-chat.webp)
+
+### 4. 插件页
+![Plugins Preview](docs/previews/04-plugins.webp)
+
+### 原始双壁纸
 
 | Home 首页壁纸 | Chat 对话壁纸 |
 | :---: | :---: |
