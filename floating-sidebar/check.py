@@ -53,18 +53,30 @@ html,body { margin:0;overflow:hidden;background:var(--background);color:white;--
 * { box-sizing:border-box }
 #split { position:relative;display:flex;height:100vh;overflow:hidden }
 html[data-ag-cs-style][data-ag-cs-sidebar=on] [data-testid=sidebar-split]>div:first-child,
-[data-testid=sidebar-split]>:first-child,.bg-sidebar,[data-split-sash] { background:var(--sidebar)!important }
+[data-testid=sidebar-split]>:first-child,.bg-sidebar,[data-testid=sidebar-split] > [data-split-sash] { background:var(--sidebar)!important }
 #side { position:relative;flex:none;width:var(--size);overflow:hidden }
 .tween :is(#side,#sash,#header,#reserve) { transition:background-color 280ms }
 #sash { position:relative;flex:none;width:1px;z-index:30 }
 #handle { position:absolute;left:-3.5px;width:8px;height:100% }
 [data-split-fill-edge=left] { position:relative;display:flex;flex:1 1 0%;min-width:308px;overflow:hidden }
 #sheet { position:relative;display:flex;overflow:hidden }
+#aux { display:flex;flex:1;min-width:0;--shell-canvas:#0d1017;--card-radius:10px;--card-gap:6px;--card-gap-left:0px;--card-gap-right:6px }
+#main-fill { position:relative;flex:1 1 0;min-width:300px }
+#aux-sash,#aux-right { position:relative;flex:none;width:0;overflow:hidden }
+#aux.open > #aux-right { width:min(max(308px,calc(var(--split-root-size,100%) * var(--ratio) / 100)),calc(var(--split-root-size,100%) - 301px)) }
+html[data-ag-cs-style] [data-testid=aux-pane-split][data-ag-cs-aux-dual="1"] > div:first-child:not([data-split-overlaid=true]) { min-width:min(332px,46%)!important }
+html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:nth-child(2) { width:1px!important;background-color:#334455!important }
+html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:last-child { max-width:calc(100% - min(332px,46%) - 1px)!important }
+#aux-sash { background-color:var(--shell-canvas) }
+#strip,#address-bar { flex:none;height:46px;background:#0d1017 }
+#address-bar { height:40px;background:#243040 }
+#side-body,#hole { flex:1;min-height:0 }
+#aux:not([data-kind=Browser]) [data-testid=builtin-browser-pane],#aux[data-kind=Browser] #editor { display:none }
 #main { --card-gap:var(--gap);--card-gap-left:var(--gap);--card-gap-right:var(--gap);
   margin:0 var(--card-gap-right) var(--card-gap) var(--card-gap-left);flex:1;min-height:0;overflow:hidden }
 #header { flex:none;height:var(--titlebar-row-height,40px);background:var(--sidebar) }
 #titlebar { height:100%;justify-content:space-between;container:titlebar / inline-size }
-#reserve,#window-controls { width:138px;height:46px;background:var(--sidebar) }
+#reserve,#window-controls { width:138px;height:46px;background:#0d1017 }
 #window-controls { position:fixed;top:0;right:0;pointer-events:none;background:transparent }
 #seat { isolation:isolate }
 #view { overflow-y:auto }
@@ -90,15 +102,26 @@ html[data-ag-cs-style][data-ag-cs-sidebar=on] [data-testid=sidebar-split]>div:fi
 <div id="side" class="flex"><div role="navigation" class="bg-sidebar w-full h-full"><strong class="sticky bg-sidebar">Workspace</strong><br><button class="bg-sidebar" data-selected="true">Selected</button></div></div>
 <div id="sash" data-split-sash="true"><div id="handle" data-sash-handle="true" data-testid="sidebar-sash"></div></div>
 <div id="fill" data-split-fill-edge="left"><div id="sheet" class="agy-sheet flex-1 min-w-0" data-sheet-inset="true">
-<div data-testid="aux-pane-split" data-split-root="true" class="flex flex-1 min-w-0">
-<div data-split-fill-edge="right" class="flex flex-col flex-1 min-w-0">
+<div id="aux" data-split-three-layer-slide="true" data-testid="aux-pane-split" data-split-root="true" class="flex flex-1 min-w-0">
+<div id="main-fill" data-split-fill-edge="right" class="flex">
+<div class="browser-hole-opaque flex flex-1 flex-col min-w-0"><div class="browser-hole-opaque flex flex-1 flex-col min-w-0">
 <div id="header" data-main-content-header="true"><div id="titlebar" class="flex w-full overflow-hidden @container/titlebar">
 <div class="agy-layout-vars pl-2" style="--static-cluster-width:150px"><button id="crumb">Conversation</button></div>
 <div data-testid="titlebar-service-announcement-slot"></div><div data-testid="pane-titlebar-toolbar"><button>Tools</button></div></div></div>
 <div id="main" data-main-content-body="true"><div id="tiling" class="relative overflow-hidden h-full">
 <div data-tiling-pane class="absolute inset-0 overflow-auto"><div data-pane-id class="overflow-hidden h-full">
 <div class="overflow-hidden h-full"><div id="overview" class="h-full"><div id="seat" class="h-full flex"></div></div></div>
-</div></div></div></div></div><aside hidden style="width:320px">Panel</aside></div>
+</div></div></div></div></div></div></div>
+<div id="aux-sash" data-split-sash="true"><div data-sash-handle="true" data-testid="side-panel-sash"></div></div>
+<div id="aux-right"><div data-split-sized="aux" class="h-full"><div class="flex flex-col h-full">
+<div id="strip" data-side-panel-strip="true"></div><div id="side-body" data-side-panel-body="true">
+<div data-testid="builtin-browser-pane" class="flex flex-col h-full"><div id="address-bar"></div>
+<div id="hole" data-testid="builtin-browser-placeholder"></div></div>
+<div id="editor" data-main-content-body><div data-testid="conversation-view" style="padding-left:5px">
+<div data-testid="conversation-navigator" style="position:absolute;left:9px"></div>
+<div data-testid="autoscroll-viewport"><div class="mx-auto w-full" data-ag-cs-glide-item></div></div>
+<div class="relative w-full px-4 pb-4"></div><div data-plugin-theme-wallpaper="chat"></div></div></div>
+</div></div></div></div></div>
 <div id="mcp-host" class="absolute inset-0 pointer-events-none overflow-clip z-20">
 <div id="mcp-frame" data-testid="mcp-app-frame-slot" data-frame-key="global:test/open_panel" data-visible="false" style="display:none">
 <iframe data-testid="mcp-app-view" srcdoc="<button>Plugin</button>"></iframe></div>
@@ -114,13 +137,26 @@ html[data-ag-cs-style][data-ag-cs-sidebar=on] [data-testid=sidebar-split]>div:fi
 <div id="column" class="absolute inset-0 flex justify-center"><div style="width:calc(100% + 6rem);max-width:calc(max(30vw,var(--max-conversation-width)) + 6rem);margin:0 -3rem" class="shrink-0"><img data-testid="plugin-theme-chat-column-wallpaper"></div></div></div>
 <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-7"><nav class="absolute inset-y-0 left-0 w-7" data-testid="conversation-navigator"></nav></div>
 <div id="scroll" class="relative self-stretch flex-grow basis-0 min-h-0"><div data-autoscroll-overlay-host class="h-full"><div id="viewport" data-testid="autoscroll-viewport"><div id="reading" class="mx-auto w-full" data-ag-cs-glide-item><div id="sticky">Code header</div>
-<div id="code"><b>Inner header</b><div style="height:1000px"></div></div>Conversation text</div></div></div></div>
+<div id="code"><b>Inner header</b><div style="height:1000px;width:3000px"></div></div>Conversation text</div></div></div></div>
 <div id="composer" class="relative w-full px-4 pb-4 flex-shrink-0 flex flex-col items-center"><div id="inputWrap" class="w-full"><div data-testid="agent-input-box"><button data-testid="model-selector-trigger">Model</button></div></div></div>
 </div></template>
 <template id="home"><div id="view" class="agy-home"><div id="wall" data-plugin-theme-wallpaper="home"></div>
 <div class="w-full" data-media-drop-scope><div class="w-full px-4"><h1 id="reading" class="w-full">Home</h1><div id="inputWrap" class="w-full"><div data-testid="agent-input-box">New conversation</div></div></div></div></div></template>
 <script>
 const src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440"><rect width="100%" height="100%" fill="#507090"/></svg>');
+function dock(kind, ratio=68, dual=true) {
+  const aux=document.querySelector('#aux'), sheet=document.querySelector('#sheet'), hole=document.querySelector('#hole');
+  aux.classList.toggle('open',!!kind);
+  aux.dataset.kind=kind;
+  aux.style.setProperty('--ratio',ratio);
+  if (kind) sheet.dataset.sidePanelDocked='true'; else delete sheet.dataset.sidePanelDocked;
+  if (kind && dual) aux.dataset.agCsAuxDual='1'; else delete aux.dataset.agCsAuxDual;
+  if (kind==='Browser') hole.dataset.browserHole='true'; else delete hole.dataset.browserHole;
+  for (let p=hole.parentElement;p;p=p.parentElement) {
+    p.classList.add('browser-hole-ancestor');
+    if (kind==='Browser') p.dataset.hasBrowserHole='true'; else delete p.dataset.hasBrowserHole;
+  }
+}
 async function run() {
   function selectors(css) {
     const sheet=new CSSStyleSheet(); sheet.replaceSync(css);
@@ -141,6 +177,8 @@ async function run() {
   }
   check(selectors($('#original').textContent)===selectors($('#overlay').textContent),'Prism selector roundtrip');
   const shell=$('.agy-inset-shell'), header=$('#header'), main=$('#main'), cached=$('#mcp-frame');
+  const aux=$('#aux'), mainFill=$('#main-fill'), rightPane=$('#aux-right'), auxSash=$('#aux-sash');
+  const hole=$('#hole'), strip=$('#strip'), sideBody=$('#side-body');
   const hot=new Image(); hot.src=src; await hot.decode();
   function addPhoto(url=src) {
     const img=new Image(); img.id='photo'; img.dataset.testid=`plugin-theme-${wall.dataset.pluginThemeWallpaper}-wallpaper`;
@@ -172,10 +210,11 @@ async function run() {
     check(innerWidth>=w && near(rect(shell).width,w) && near(rect(split).width,w) && near(rect(side).width,s) && near(b.left,d) && near(b.right,w) && style(fill).position==='relative','native flex fill');
     check([side,$('[role=navigation]'),sash].every(el=>clear(el)===state.art),'sidebar surfaces');
     check(near(a.left,state.frame?0:d) && near(a.right,w),'sheet extent');
+    const m=rect(mainFill).width;
     const home=view?.classList.contains('agy-home');
     const top=state.top ?? (state.art && Math.abs(w-innerWidth)<=1 && (!home ||
-      ((innerHeight>=960 || innerWidth>=1707) && innerWidth*9<=innerHeight*21)));
-    check(clear(header)===top && (!$('#reserve') || clear($('#reserve'))===top),'header and reserve');
+      ((innerHeight>=960 || m>=1707) && m>=.6*innerHeight && m*9<=innerHeight*21)));
+    check(clear(header)===top && (!$('#reserve') || clear($('#reserve'))===(top && !sheet.dataset.sidePanelDocked && !aux.dataset.splitTransition)),'header and reserve');
     if (!state.frame) {
       check(style(fill).containerName!=='sg-free' && style(fill).overflow==='hidden','native fallback');
       return;
@@ -183,33 +222,36 @@ async function run() {
     check(style(shell).containerName==='sg-frame' && style(fill).containerName==='sg-free' && style(fill).overflow==='visible','stable containers');
     check(style(shell).containerType==='inline-size' && style(fill).containerType==='inline-size','size queries');
     check(near(parseFloat(style(sheet).getPropertyValue('--sg-occupied')),d),'occupied');
+    check(near(rect(aux).left,d) && near(rect(aux).width,w-d),'native aux extent');
+    check(near(rect(mainFill).left,0) && near(rect(mainFill).right,rect(auxSash).left) && !clear(mainFill),'main backing');
+    check(style(mainFill).containerName==='sg-main' && near(parseFloat(style(main).getPropertyValue('--sg-main-width')),m),'frozen main width');
     check(near(rect(header).top,0) && near(rect(header).height,t) && near(rect(main).top,t) && style(header).zIndex==='2','title flow');
     check(near(rect($('#crumb')).left,Math.max(150,d+11)),'header alignment');
-    check(near(rect(main).left,state.view?0:d+g) && near(rect(main).right,state.view?w:w-g),'body bounds');
+    check(near(rect(main).left,state.view?0:d+g) && near(rect(main).right,state.view?m:m-g),'body bounds');
     if (!state.view) return;
     check(style(shell).getPropertyValue('--sg-view').trim()==='1' && (style(shell).getPropertyValue('--sg-art').trim()==='1')===state.art,'view / art');
     if (wall?.isConnected) {
       const box=rect(wall);
-      check(near(box.left,0) && near(box.right,top?innerWidth:w) && near(box.top,top?0:t) && near(box.bottom,innerHeight),'wallpaper bounds '+JSON.stringify(box));
+      check(near(box.left,0) && near(box.right,m) && near(box.top,top?0:t) && near(box.bottom,innerHeight),'wallpaper bounds '+JSON.stringify(box));
       check(style(wall).position===(top?'fixed':'absolute') && style(wall).pointerEvents==='none','wallpaper positioning');
       if (top) {
         check(style(wall).transitionProperty==='none' && style(wall).contain==='strict' && style(wall).zIndex==='-1','paint isolation');
         if (home) {
           const img=style($('#photo'));
           check(img.objectPosition==='50% 0%' && img.objectFit==='cover' && img.maskImage!=='none','Home crop');
-          const scale=Math.max(innerWidth/2560,innerHeight/1440);
+          const scale=Math.max(m/2560,innerHeight/1440);
           check(72*scale>=48 && 142*scale>t && 949*scale<innerHeight,'Home composition');
         } else check(style(wall).backgroundColor==='rgb(16, 19, 26)','uniform chat base');
       }
     }
     const r=rect(reading), i=rect(input);
-    const cap = Math.max(.3*innerWidth,c*f), left = Math.max(f,s+8);
-    const right = Math.min(left,Math.max(f,w-left-cap));
-    const width = Math.min(cap,w-left-right-reserve-overview);
-    const x = (w+left+reserve-right-overview-width)/2;
+    const cap = Math.max(.3*innerWidth,c*f), left = Math.max(f,d+7);
+    const right = Math.min(left,Math.max(f,m-left-cap));
+    const width = Math.min(cap,m-left-right-reserve-overview);
+    const x = (m+left+reserve-right-overview-width)/2;
     check(near(r.left,x) && near(r.width,width),`reading ${r.left}/${r.width} expected ${x}/${width}`);
     check(near(i.left,r.left) && near(i.width,r.width) && i.width>0,'composer alignment');
-    check(Math.min(i.left,r.left)>=rect(handle).right+1 && Math.max(i.right,r.right)<=w,'safe bounds');
+    check(Math.min(i.left,r.left)>=rect(handle).right+1 && Math.max(i.right,r.right)<=m-f+.5,'safe bounds');
     if ($('#column')) {
       const col = rect($('#column').firstElementChild);
       check(near(col.left+3*f,x) && near(col.width-6*f,width),'column wallpaper');
@@ -217,11 +259,110 @@ async function run() {
       check(near(rect($('#column')).top,t) && near(rect($('#column')).bottom,innerHeight),'column vertical band');
       check(near(rect($('#viewport')).top,t) && near(rect($('nav')).top,t),'chat origin');
     } else if (home && wall.isConnected) {
-      check(style(sheet).getPropertyValue('--home-glow').trim()==='transparent','local glow');
+      check(style(view).getPropertyValue('--home-glow').trim()==='transparent','local glow');
       check(near(rect(view.lastElementChild).top+rect(view.lastElementChild).height/2,(innerHeight+t)/2),'Home center');
     }
   }
   root.dataset.agCsStyle='on'; root.dataset.agCsSidebar='on';
+  // Clip in CSS coordinates first, then round both DIP endpoints as the host does.
+  function rendererBounds(el) {
+    let {left,top,right,bottom}=rect(el);
+    for (let p=el.parentElement;p && p!==root;p=p.parentElement) {
+      const b=rect(p), css=style(p);
+      if (css.overflowX!=='visible') { left=Math.max(left,b.left); right=Math.min(right,b.right); }
+      if (css.overflowY!=='visible') { top=Math.max(top,b.top); bottom=Math.min(bottom,b.bottom); }
+    }
+    left=Math.max(0,left); top=Math.max(0,top);
+    return [Math.round(left),Math.round(top),Math.max(0,Math.round(Math.min(innerWidth,right)-left)),
+      Math.max(0,Math.round(Math.min(innerHeight,bottom)-top))];
+  }
+  function dipBounds([l,t,w,h],z) {
+    const x=Math.round(l*z), y=Math.round(t*z);
+    return [x,y,Math.round((l+w)*z)-x,Math.round((t+h)*z)-y];
+  }
+  function nativePanel() {
+    // The aux margin changes by design; its viewport rectangle must not.
+    return [aux,auxSash,rightPane,strip,sideBody,$('#address-bar'),hole,$('#reserve'),
+      $('#editor'),...document.querySelectorAll('#editor *')].map(el=>{
+      const b=rect(el), css=style(el);
+      return [b.left,b.top,b.right,b.bottom,b.width,b.height,el===aux?null:css.margin,css.borderRadius,css.boxShadow,
+        css.clipPath,css.backgroundColor,css.backgroundImage,css.padding,css.position,css.animationName,css.transitionProperty];
+    });
+  }
+  function compareDock(w=1707,s=256,c=48,f=16,nav=0,gutter=0) {
+    root.style.setProperty('--sidebar','#0d1016');
+    const baseline=nativePanel(), before=rendererBounds(hole);
+    check(near(rect(sheet).left,s?s+1:0) && style(mainFill).containerName!=='sg-main','solid baseline');
+    root.style.setProperty('--sidebar','#0d1017');
+    verify(!!c,w,s,c,0,f,nav,gutter);
+    const after=nativePanel();
+    baseline.forEach((row,i)=>check(JSON.stringify(row)===JSON.stringify(after[i]),`native panel ${i}: ${row} vs ${after[i]}`));
+    if (aux.dataset.kind==='Browser') {
+      const bounds=rendererBounds(hole);
+      for (const zoom of [.8,.9,1,1.1,1.25,1.5])
+        check(String(dipBounds(before,zoom))===String(dipBounds(bounds,zoom)),`integer WCV ${zoom}`);
+      for (let p=hole.parentElement;p;p=p.parentElement) check(clear(p),'transparent hole ancestor '+p.id);
+      if (c) {
+        check([mainFill.firstElementChild,mainFill.firstElementChild.firstElementChild,$('[data-pane-id]')].every(clear),'left wrappers');
+        check(style(main).clipPath==='none' && style(main).boxShadow==='none' && style(main).borderRadius==='0px' &&
+          style(main).margin==='0px' && getComputedStyle(main,'::after').display==='none','left card reset');
+        check(!clear(strip) && !clear(auxSash) && !clear($('#reserve')),'right opaque surfaces');
+      }
+    }
+    if (c) {
+      check(rect(wall).right<=rect(rightPane).left+.01 && !fixedRisks(wall).length,'local wall only');
+      check(style(cached).display==='none' && (!$('#viewport') || style(reading).animationName==='none'),'no stale frame or Glide');
+    }
+  }
+  mount('chat'); theme();
+  let n=0;
+  for (const w of [1152,1280,1366,1440,1707,1707.33,1920,2560]) for (const s of [0,52,256,298,380,456])
+    for (const ratio of [20,35,50,60,68,75,90]) for (const dual of [false,true]) {
+      const f=[14,16,18][n%3], c=[40,48,60][Math.floor(n++/3)%3];
+      resize(w,s,c,0,f); dock('Browser',ratio,dual); label+=` ratio=${ratio} dual=${dual}`;
+      compareDock(w,s,c,f);
+    }
+  resize(1707,256,0); compareDock(1707,256,0);
+  resize(1707,256);
+  for (const [el,key,value='true'] of [[main,'browserHole'],[main,'hasBrowserHole'],[header,'hasBrowserHole'],
+    [side,'hasBrowserHole'],[mainFill.firstElementChild,'hasBrowserHole'],[scene,'browserHole'],[sideBody,'browserHole'],[hole,'wcvThreeLayer'],[root,'hasThreeLayerBrowserHole'],
+    [sheet,'hasDrawerBrowserHole'],[mainFill,'splitOverlaid'],[sheet,'sidePanelMaximized'],[scene,'splitPanes'],
+    [aux,'splitTransition','maximizing'],[aux,'splitTransition','restoring']]) {
+    el.dataset[key]=value; label=key; verify(false,1707); delete el.dataset[key];
+  }
+  hole.dataset.browserHole='false'; verify(false,1707); dock('Browser');
+  for (const id of ['home','chat']) {
+    mount(id);
+    for (const [w,h,ratio] of [[1707,1019,68],[1707,900,68],[1707,1100,90],[2560,900,35],[3200,900,20]]) {
+      frameElement.height=h; resize(w,256); dock('Browser',ratio); compareDock(w);
+    }
+    frameElement.height=1019; resize(1707,256);
+    for (const kind of ['Artifacts','Review','Terminal','Browser']) {
+      dock(kind); compareDock();
+      const target=rect(rightPane).width+'px';
+      for (const opening of [true,false]) {
+        aux.dataset.splitTransition=opening?'opening':'closing';
+        if (!opening && kind!=='Browser') delete sheet.dataset.sidePanelDocked;
+        const animation=rightPane.animate({width:opening?['0px',target]:[target,'0px']},{duration:500,fill:'both'});
+        animation.pause();
+        for (let ms=0;ms<=500;ms+=25) {
+          animation.currentTime=ms; await frame(); label=`${id} ${kind} ${aux.dataset.splitTransition} ${ms}`;
+          compareDock();
+        }
+        animation.cancel(); delete aux.dataset.splitTransition;
+      }
+      dock(null); verify(true,1707);
+    }
+  }
+  for (const kind of ['Browser','Review','Browser','Terminal','Browser']) {
+    dock(kind); await frame(); compareDock();
+  }
+  for (const ratio of [20,35,50,60,68,75,90,68]) {
+    dock('Browser',ratio); await frame(); compareDock();
+  }
+  mount('plugin'); verify({frame:true,view:false,art:false},1707);
+  mount('chat'); compareDock();
+  dock(null);
   for (const id of ['chat','home']) {
     mount(id); theme();
     for (const w of [1000,1151,1152,1200,1280,1295,1296,1300,1366,1440,1568,1600,1680,1695,1696,1706,1707,1707.33,1888,2000,3200])
@@ -244,17 +385,16 @@ async function run() {
     }
     theme(); resize(1151,256); frameElement.width=1707; verify(false,1151);
     resize(1280,256); frameElement.width=1707; verify(true);
-    for (const [el,key] of [[root,'data-has-drawer-browser-hole'],[document.body,'data-has-three-layer-browser-hole'],[scene,'data-split-panes'],[document.body,'data-has-browser-hole'],[sheet,'data-side-panel-docked'],[sheet,'data-side-panel-maximized']]) {
-      el.setAttribute(key,'true'); $('aside').hidden = !key.endsWith('docked');
+    for (const [el,key] of [[root,'data-has-drawer-browser-hole'],[document.body,'data-has-three-layer-browser-hole'],[scene,'data-split-panes'],[document.body,'data-has-browser-hole'],[sheet,'data-has-browser-hole'],[root,'data-has-browser-hole'],[shell,'data-has-browser-hole'],[sheet,'data-side-panel-maximized']]) {
+      el.setAttribute(key,'true');
       verify(false);
-      if (key.endsWith('docked')) check(near(rect($('aside')).width,320),'docked panel');
       if (key.endsWith('maximized')) {
         sheet.insertAdjacentHTML('beforeend','<div class="agy-floating-composer-host absolute flex justify-center px-4" data-testid="aux-pane-floating-composer-host"><div class="w-full" data-testid="agent-input-box">Aux</div></div>');
         const host = $('.agy-floating-composer-host');
         check(rect(host.firstChild).left>rect(handle).right && rect(host).right<=rect(sheet).right,'maximized auxiliary composer');
         host.remove();
       }
-      el.removeAttribute(key); $('aside').hidden=true;
+      el.removeAttribute(key);
     }
     resize(1280,256);
     wall.remove(); verify({frame:true,view:true,art:false}); view.prepend(wall);
@@ -277,6 +417,11 @@ async function run() {
   view.style.setProperty('--conversation-nav-reserve','56px'); view.style.paddingRight='80px';
   $('#scroll').style.marginRight='-80px'; $('#viewport').style.paddingRight='96px'; $('#column').style.paddingRight='96px'; $('#column').style.paddingLeft='72px';
   verify(true,1280,256,48,0,16,56,80);
+  dock('Browser',50); compareDock(1280,256,48,16,56,80);
+  const modal=document.createElement('div'); modal.style.cssText='position:fixed;inset:0';
+  $('#overview').append(modal);
+  check(near(rect(modal).width,innerWidth) && near(rect(modal).top,0),'overview fixed overlay');
+  modal.remove(); dock(null);
   mount('chat');
   resize(1280,256);
   const trigger = $('[data-testid=model-selector-trigger]'), portal = document.createElement('div');
@@ -304,6 +449,8 @@ async function run() {
     for (let ms=0;ms<=300;ms+=15) { animation.currentTime=ms; await tick(); }
     animation.finish(); check(near(rect(drawer).height,h),'drawer height');
   }
+  dock('Browser'); await frame(); compareDock(1280);
+  check(near(rect(drawer).left,264) && near(rect(drawer).right,rect(mainFill).right),'docked picker'); dock(null);
   drawer.remove(); delete root.dataset.agPpOpen; await tick();
   for (const s of [0,52,256,456]) {
     resize(1200,s); view.append(drawer); drawer.style.height='392px'; await frame(); verify(true,1200,s);
@@ -422,7 +569,8 @@ async function run() {
   return {count};
 }
 if (parent.location.hash==='#test') run().catch(error=>({error:String(error)+' '+error.stack})).then(result=>parent.fetch('/',{method:'POST',body:JSON.stringify(result)}));
-else if (parent.location.hash==='#shot') {
+else if (parent.location.hash==='#shot') prepareShot();
+function prepareShot() {
   document.documentElement.style.cssText='--background:#10131a;--primary:#89aee8;--sidebar:#0d1017;--size:298px;--gap:0px;--max-conversation-width:48rem';
   document.querySelector('#seat').append(document.querySelector('#chat').content.cloneNode(true));
   const img=new Image(); img.src=src; img.id='photo'; img.dataset.testid='plugin-theme-chat-wallpaper';
@@ -459,6 +607,57 @@ def main():
         run_variant(fixture, args.shot if name == 'source' else None)
 
 
+def check_pixels(browser, page, image):
+    # Magenta desktop and green WCV live behind the transparent iframe.
+    count = 0
+    for scale in (1, 1.25, 1.5, 2):
+        tab = browser.new_page(viewport={'width': 1707, 'height': 1019}, device_scale_factor=scale, offline=True)
+        tab.set_content(page.decode())
+        boundary = tab.evaluate(r"""async () => {
+          const f=frames[0], doc=f.document;
+          f.prepareShot(); doc.documentElement.dataset.agCsStyle='on';
+          // M=836 lands on a physical pixel at every scale, even when the sash does not.
+          doc.documentElement.style.setProperty('--size','256px'); f.dock('Browser',60);
+          await doc.querySelector('#photo').decode();
+          const css=doc.createElement('style');
+          css.textContent='#titlebar > *,[role=navigation] > *,#reading,#composer { visibility:hidden }';
+          doc.head.append(css);
+          const r=doc.querySelector('#hole').getBoundingClientRect();
+          document.body.style.background='#ff00ff';
+          const proxy=document.createElement('div');
+          proxy.style.cssText=`position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:#00ff00`;
+          document.body.prepend(proxy); document.querySelector('iframe').style.position='relative';
+          return doc.querySelector('#main-fill').getBoundingClientRect().right;
+        }""")
+
+        def capture():
+            return image.open(io.BytesIO(tab.screenshot())).convert('RGB')
+
+        painted = capture()
+        tab.evaluate("frames[0].document.querySelector('#wall').style.visibility='hidden'")
+        backing = capture()
+        tab.evaluate("frames[0].document.documentElement.style.setProperty('--sidebar','#0d1016')")
+        native = capture()
+        for y, color in [(20, (13, 16, 23)), (65, (36, 48, 64)), (150, (0, 255, 0)),
+                         (300, (0, 255, 0)), (1009, (0, 255, 0))]:
+            for x in range(painted.width):
+                point = (x, round(y * scale))
+                rgb, base = painted.getpixel(point), backing.getpixel(point)
+                if x < round(boundary * scale):
+                    ok = base == (16, 19, 26) and (y > 800 or all(abs(a-b)<=2 for a,b in zip(rgb, (67, 93, 120))))
+                else:
+                    # Rounded card edges and fractional sash edges are antialiased.
+                    ok = all(pixel != (255, 0, 255) and not all(abs(a-b)<=2 for a,b in zip(pixel, (67, 93, 120)))
+                             for pixel in (rgb, base))
+                    if (boundary + 3)*scale <= x < 1690*scale:
+                        ok = rgb == base == native.getpixel(point) == color
+                if not ok:
+                    raise AssertionError(f'paint scale={scale} M={boundary} at {point}: {rgb}, base={base}, native={native.getpixel(point)}')
+                count += 1
+        tab.close()
+    return count
+
+
 def run_variant(fixture, shot):
     page = ('<!doctype html><body style="margin:0"><iframe width="1707" height="1019" '
             'style="border:0" srcdoc="' + html.escape(fixture) + '"></iframe>').encode()
@@ -467,6 +666,7 @@ def run_variant(fixture, shot):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
+        print('Playwright unavailable; pixel probes skipped', flush=True)
         result = run_chrome(chrome, page, shot)
     else:
         with sync_playwright() as runtime:
@@ -478,7 +678,7 @@ def run_variant(fixture, shot):
             try:
                 from PIL import Image
             except ImportError:
-                pass
+                print('Pillow unavailable; pixel probes skipped', flush=True)
             else:
                 image = Image.open(io.BytesIO(tab.screenshot())).convert('RGB')
                 for point in [(850, 20), (850, 45), (850, 46), (80, 300), (270, 60), (1650, 20)]:
@@ -486,6 +686,7 @@ def run_variant(fixture, shot):
                     if any(abs(x-y)>2 for x,y in zip(rgb, (67, 93, 120))):
                         raise AssertionError(f'Chat paint at {point}: {rgb}')
                     result['count'] += 1
+                result['count'] += check_pixels(browser, page, Image)
             if shot:
                 tab.screenshot(path=shot)
             browser.close()
