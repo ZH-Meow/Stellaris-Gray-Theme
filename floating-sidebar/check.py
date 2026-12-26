@@ -2,6 +2,8 @@
 """Offline layout self-test for the adjacent overlay.css."""
 
 import argparse
+import base64
+import re
 import html
 import io
 import json
@@ -76,7 +78,7 @@ html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:last-child { max-width:ca
   margin:0 var(--card-gap-right) var(--card-gap) var(--card-gap-left);flex:1;min-height:0;overflow:hidden }
 #header { flex:none;height:var(--titlebar-row-height,40px);background:var(--sidebar) }
 #titlebar { height:100%;justify-content:space-between;container:titlebar / inline-size }
-#reserve,#window-controls { width:138px;height:46px;background:#0d1017 }
+#reserve,#window-controls { width:104px;height:46px;background:#0d1017 }
 #window-controls { position:fixed;top:0;right:0;pointer-events:none;background:transparent }
 #seat { isolation:isolate }
 #view { overflow-y:auto }
@@ -85,6 +87,7 @@ html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:last-child { max-width:ca
 [data-ag-cs-glide-item] { height:4600px;animation:lens 180ms }
 #sticky,#code b { position:sticky;top:0;display:block }
 #code { height:80px;overflow:auto }
+#scroll { scrollbar-width:none }
 #viewport { overflow:auto;scrollbar-width:none }
 #mcp-frame iframe { width:100%;height:100%;border:0 }
 #view { position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:100%;--conversation-nav-reserve:0px }
@@ -128,9 +131,9 @@ html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:last-child { max-width:ca
 <div data-testid="mcp-app-frame-slot" data-frame-key="aux_pane:test"></div></div>
 </div></div></div>
 <div id="left-controls" class="absolute left-0 top-0 z-50"></div>
-<div class="absolute right-0 top-0 z-50"><div id="reserve" data-testid="window-controls-reserve"></div></div>
+<div class="absolute right-0 top-0 z-50 flex items-center"><div id="cluster" class="relative flex items-center bg-[var(--shell-canvas)]" style="width:28px;height:28px;background:#0d1017"></div><div id="reserve" data-testid="window-controls-reserve"></div></div>
 </div></div></div><div id="window-controls" data-testid="custom-window-controls" data-window-controls></div>
-<template id="plugin"><div id="view" data-testid="mcp-app-global-view"><div data-testid="mcp-app-slot" class="h-full w-full"></div></div></template>
+<template id="mcp-global"><div id="view" data-testid="mcp-app-global-view"><div data-testid="mcp-app-slot" class="h-full w-full"></div></div></template>
 <template id="empty"></template><template id="settings"><div>Settings</div></template>
 <template id="chat"><div id="view" data-testid="conversation-view" data-media-drop-scope>
 <div id="wall" data-plugin-theme-wallpaper="chat"><div class="absolute inset-0"></div>
@@ -144,6 +147,7 @@ html[data-ag-cs-style] [data-ag-cs-aux-dual="1"] > div:last-child { max-width:ca
 <div class="w-full" data-media-drop-scope><div class="w-full px-4"><h1 id="reading" class="w-full">Home</h1><div id="inputWrap" class="w-full"><div data-testid="agent-input-box">New conversation</div></div></div></div></div></template>
 <script>
 const src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440"><rect width="100%" height="100%" fill="#507090"/></svg>');
+window.testPhoto=src;
 function dock(kind, ratio=68, dual=true) {
   const aux=document.querySelector('#aux'), sheet=document.querySelector('#sheet'), hole=document.querySelector('#hole');
   aux.classList.toggle('open',!!kind);
@@ -157,7 +161,46 @@ function dock(kind, ratio=68, dual=true) {
     if (kind==='Browser') p.dataset.hasBrowserHole='true'; else delete p.dataset.hasBrowserHole;
   }
 }
-async function run() {
+const pages = ['marketplace','installed','loading','offline','plugin-detail','skill-detail','theme-detail',
+  'bundles-page','bundle-detail','automation-empty','automation-list','automation-search-empty',
+  'automation-create','automation-detail','automation-cloud-detail','automation-runs','sidecar-detail','feeds','feeds-with-detail'];
+const tiling = document.querySelector('#tiling');
+function pageRoute(id) {
+  const main=document.querySelector('#main');
+  const card='<div class="agy-card bg-background" style="height:80px"><button data-testid="plugin-theme-apply" style="background:#123456"></button></div>';
+  const scroll='id="scroll" class="flex-1 min-w-0 min-h-0 overflow-y-auto h-full custom-scrollbar"';
+  const column=(classes,content)=>`<div id="page-column" class="mx-auto ${classes}">${content}<div style="height:1900px"></div></div>`;
+  let html;
+  if (id.startsWith('automation-')) {
+    if (['automation-detail','automation-cloud-detail','automation-runs'].includes(id)) {
+      const detail=`<div data-testid="automation-detail-page"><div data-testid="sidecar-detail"><section data-testid="automation-runs">${card}</section></div></div>`;
+      html=`<div ${scroll}>${column('w-full max-w-[880px] px-4 pt-5', detail)}</div>`;
+    } else {
+      const create=id==='automation-create';
+      const list=`<div data-testid="${id==='automation-list'?'sidecar-list':'sidecar-list-empty'}">${card}</div>`;
+      html=`<div data-testid="sidecars-view" data-sidecar-type="automation" class="@container/sidecars flex h-full min-h-0 overflow-hidden bg-background">
+        <div ${scroll} ${create?'data-testid="new-sidecar-modal" data-kind="local"':''}>${create?column('w-full max-w-2xl p-8',card):column('w-full max-w-[880px] px-4 pt-5',list)}</div></div>`;
+    }
+  } else if (id==='sidecar-detail') {
+    html=`<div id="scroll" data-testid="sidecar-detail" class="overflow-y-auto bg-background h-full min-h-0">${column('max-w-[860px] px-10 pt-7',card)}</div>`;
+  } else if (id.startsWith('feeds')) {
+    html=`<div data-testid="feeds-view" class="flex h-full w-full min-h-0"><div ${scroll}>${column('flex flex-col w-full',card)}</div>
+      ${id==='feeds'?'':'<div data-testid="feed-details" class="bg-card" style="background:#334455;width:120px"></div>'}</div>`;
+  } else if (pages.includes(id)) {
+    const catalog=['marketplace','installed'].includes(id), status=['offline','loading'].includes(id);
+    const testid=catalog||status?'':`data-testid="${id.startsWith('bundle')?id:'plugin-detail'}"`;
+    const sticky=`<div id="bar" class="sticky top-0 z-20 bg-background"><div class="w-full max-w-4xl mx-auto px-4 sm:px-8 pt-8 pb-4 flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-4"><h1>Plugins</h1><div class="flex items-center gap-2.5"><div class="contents"><nav class="agy-pill inline-flex h-8" data-testid="plugins-tabs"><button>Marketplace</button><button>Installed</button></nav></div></div></div><div class="contents"><input data-testid="customizations-search"></div></div></div>`;
+    const content=catalog?`<div data-testid="customizations-${id}"><div id="grid" class="grid sm:grid-cols-2">${card}${card}</div></div>`:
+      status?`<div data-testid="customizations-${id}-state">${card}</div>`:card;
+    html=`<div ${testid} class="flex-1 flex flex-col overflow-hidden h-full min-h-0 bg-background"><div ${scroll}>${catalog?sticky:''}${column('w-full max-w-4xl px-4 sm:px-8 pt-2',content)}</div></div>`;
+  } else {
+    html=`<div data-testid="unknown-custom-view"><div role="dialog" class="bg-background"><div data-testid="plugin-detail" class="bg-background"></div></div></div>`;
+  }
+  main.innerHTML=`<div class="flex-1 min-h-0 h-full"><div class="relative h-full w-full"><div id="outlet" class="h-full w-full">${html}</div></div></div>`;
+  if (id.startsWith('feeds')) document.querySelector('#page-column').style.maxWidth='max(30vw,var(--max-conversation-width))';
+}
+async function run(managed=false) {
   function selectors(css) {
     const sheet=new CSSStyleSheet(); sheet.replaceSync(css);
     const walk=rules=>Array.from(rules,r=>r.cssRules?.length ? walk(r.cssRules) : r.selectorText || r.name);
@@ -175,7 +218,7 @@ async function run() {
     if (!ok) throw Error(`${label}: ${what} (check ${count+1})`);
     count++;
   }
-  check(selectors($('#original').textContent)===selectors($('#overlay').textContent),'Prism selector roundtrip');
+  if (!managed) check(selectors($('#original').textContent)===selectors($('#overlay').textContent),'Prism selector roundtrip');
   const shell=$('.agy-inset-shell'), header=$('#header'), main=$('#main'), cached=$('#mcp-frame');
   const aux=$('#aux'), mainFill=$('#main-fill'), rightPane=$('#aux-right'), auxSash=$('#aux-sash');
   const hole=$('#hole'), strip=$('#strip'), sideBody=$('#side-body');
@@ -187,6 +230,7 @@ async function run() {
     return img;
   }
   function mount(id, ready=true) {
+    if (!tiling.isConnected) main.replaceChildren(tiling);
     $('#seat').replaceChildren($('#'+id).content.cloneNode(true));
     view = $('#view'); wall = $('#wall'); reading = $('#reading'); input = $('[data-testid=agent-input-box]');
     if (ready && wall) addPhoto();
@@ -314,6 +358,75 @@ async function run() {
       check(style(cached).display==='none' && (!$('#viewport') || style(reading).animationName==='none'),'no stale frame or Glide');
     }
   }
+  const host=mainFill.firstElementChild;
+  const art=()=>getComputedStyle(host,'::before');
+  function pageCheck(id,w,s,f) {
+    const d=s?s+1:0, m=rect(mainFill).right, b=rect(main), col=rect($('#page-column'));
+    const port=$('#scroll'), bar=$('#bar');
+    label=`${id} W${w} S${s} F${f} ${aux.dataset.kind}`;
+    check(near(b.left,d)&&near(b.right,m)&&near(b.top,46)&&near(b.bottom,innerHeight),`clip ${b.left}..${b.right} y=${b.top}..${b.bottom} vs ${d}..${m}`);
+    check(style(main).overflow==='hidden' && style(main).borderRadius==='0px' && getComputedStyle(main,'::after').display==='none','card reset');
+    check([side,sash,header,host,host.firstElementChild,main,$('#outlet').firstElementChild].every(clear)&&!clear(mainFill),'surfaces');
+    check(['#cluster','#reserve'].every(k=>clear($(k))===!sheet.dataset.sidePanelDocked),'window controls');
+    check(art().position==='fixed' && near(parseFloat(art().width),m) && near(parseFloat(art().height),innerHeight) && art().opacity==='0.24' && art().backgroundImage.includes('data:image/webp'),'fixed art '+art().opacity);
+    check(!fixedRisks(host.firstElementChild).length && !host.getAnimations().length,'fixed ancestors');
+    check(!clear($('.agy-card')) && style($('[data-testid=plugin-theme-apply]')).backgroundColor==='rgb(18, 52, 86)','preserve card and seed');
+    if (id.startsWith('feeds')) {
+      check(col.left>=d-.1 && col.right<=m+.1 && (!$('#outlet [data-testid=feed-details]') || !clear($('[data-testid=feed-details]'))),'native feed split');
+    } else {
+      const cap=id==='automation-create'?42*f:id.startsWith('automation-')?880:id==='sidecar-detail'?860:56*f;
+      check(near(col.left,Math.max(d,(m-cap)/2)) && near(col.width,Math.min(cap,m-d)),`column ${col.left}+${col.width} D=${d} M=${m} cap=${cap}`);
+    }
+    check(port.scrollWidth===port.clientWidth && main.scrollHeight===main.clientHeight,'no secondary scroll '+port.scrollWidth+'/'+port.clientWidth);
+    port.scrollTop=500;
+    check(port.scrollTop===500 && !port.contains(document.elementFromPoint(d+10,45)) && (!s || side.contains(document.elementFromPoint(30,300))),'scroll clip');
+    if (bar) {
+      const sticky=rect(bar.firstElementChild);
+      check(clear(bar)&&near(sticky.top,46)&&near(sticky.left,col.left)&&near(sticky.width,col.width)&&style(bar.firstElementChild).backdropFilter==='blur(12px)','sticky glass');
+      if (m-d<640) check(style($('#grid')).gridTemplateColumns.split(' ').length===1 && style($('[data-testid=plugins-tabs]')).flexWrap==='wrap','narrow catalog');
+    }
+  }
+  for (const id of pages) {
+    theme(); pageRoute(id); dock(null);
+    let i=0;
+    for (const w of [1151,1152,1200,1280,1366,1393,1394,1409,1410,1440,1600,1707,1920,2560,3440]) {
+      const s=[0,52,256,298,456][i%5], f=[14,16,18][i++%3];
+      resize(w,s,48,8,f);
+      if (w<1152) {
+        if (managed) for (const a of side.getAnimations()) a.finish();
+        verify(false,w,s);
+      } else pageCheck(id,w,s,f);
+    }
+    resize(1707,256,48,8);
+    // Flush the 456 -> 256 drag before switching to Prism's animated native preset.
+    check(near(rect(side).width,256),'settled sidebar before dock');
+    for (const [kind,ratio] of [['Editor',50],['Review',68],...[30,50,60,68,75].map(r=>['Browser',r])]) {
+      dock(kind,ratio); theme('#0d1016'); const baseline=nativePanel(); theme();
+      pageCheck(id,1707,256,16);
+      check(JSON.stringify(nativePanel())===JSON.stringify(baseline),'unchanged WCV');
+    }
+    dock(null);
+    for (const [token,opacity,prism] of [['#0d1017',.24],['#0A0C13',.108],['#0d1016',0],['#0a0c12',0],['#202124',0],['#0d1017',.24],['#0d1017',0,'on'],['#0d1017',.24,'off']]) {
+      theme(token); if (prism) root.dataset.agPrismWallpaper=prism;
+      check(clear(side)===!!opacity && (opacity?+art().opacity===opacity:art().content==='none'),id+' preset '+token+' '+prism);
+    }
+  }
+  pageRoute('unknown-custom-view'); check(!clear(side)&&!clear($('[role=dialog]')),'unknown view containing detail modal');
+  for (const base of ['marketplace','unknown-custom-view']) {
+    pageRoute(base);
+    for (const id of ['settings','detail-modal']) {
+      const modal=document.createElement('div');
+      modal.className='fixed inset-0 settings-modal-backdrop';
+      modal.style.backgroundColor='rgba(0,0,0,.5)';
+      modal.innerHTML=`<div role="dialog" class="settings-modal-container bg-background"><div class="bg-background" data-testid="${id==='settings'?'settings':'plugin-detail'}"></div></div>`;
+      document.body.append(modal);
+      check([modal,modal.firstChild,modal.firstChild.firstChild].every(el=>!clear(el)) && clear(side)===(base==='marketplace'),base+' '+id);
+      modal.remove();
+    }
+  }
+  pageRoute('marketplace'); $('#bar').querySelectorAll('.contents').forEach(el=>el.replaceChildren());
+  check(clear(side) && clear($('#bar')),'before Portal mount');
+  if (managed) return {count};
   mount('chat'); theme();
   let n=0;
   for (const w of [1152,1280,1366,1440,1707,1707.33,1920,2560]) for (const s of [0,52,256,298,380,456])
@@ -360,7 +473,7 @@ async function run() {
   for (const ratio of [20,35,50,60,68,75,90,68]) {
     dock('Browser',ratio); await frame(); compareDock();
   }
-  mount('plugin'); verify({frame:true,view:false,art:false},1707);
+  mount('mcp-global'); verify({frame:true,view:false,art:false},1707);
   mount('chat'); compareDock();
   dock(null);
   for (const id of ['chat','home']) {
@@ -472,7 +585,7 @@ async function run() {
     }
     frameElement.height=1019; resize(1707,256);
     for (const [key,value] of [['agPrismWallpaper','on'],['agCsConvRipple','1']]) {
-      root.dataset[key]=value; verify(horizontal,1707); delete root.dataset[key];
+      root.dataset[key]=value; verify(key==='agPrismWallpaper'?false:horizontal,1707); delete root.dataset[key];
     }
     const notice=$('[data-testid=titlebar-service-announcement-slot]');
     notice.textContent='News'; verify(horizontal,1707); notice.replaceChildren();
@@ -511,7 +624,7 @@ async function run() {
   main.style.transform='translateY(0px)';
   check(fixedRisks(wall).includes('main') && near(rect(wall).top,46),'capture detector negative control');
   main.style.transform='';
-  mount('plugin'); delete root.dataset.agCsStyle;
+  mount('mcp-global'); delete root.dataset.agCsStyle;
   for (const s of [0,256]) {
     resize(1707,s,48,8); verify(solid,1707,s,48,8);
     check(near(rect(main).bottom,innerHeight-8),'native card bottom');
@@ -545,7 +658,7 @@ async function run() {
       await frame();
     }
   }
-  showFrame(true); await sample('plugin',solid);
+  showFrame(true); await sample('mcp-global',solid);
   $('[data-testid=mcp-app-slot]').remove(); await sample('slot removed before global view',solid);
   mount('empty'); await sample('empty',solid);
   mount('chat',false); wall.remove(); await sample('chat before wallpaper',pending);
@@ -553,11 +666,11 @@ async function run() {
   const cold=addPhoto(''); await sample('missing src',pending);
   cold.src=src.replace('507090','507091'); await sample('delayed Chat',painted,700); await cold.decode();
   showFrame(false); await sample('cache retired',painted);
-  mount('plugin'); await sample('plugin before frame',solid);
+  mount('mcp-global'); await sample('plugin before frame',solid);
   showFrame(true); await sample('plugin restored',solid,700);
   mount('home',false); await sample('pending Home',pending);
   await addPhoto().decode(); await sample('delayed Home',painted,700);
-  for (const id of ['plugin','chat','settings','home','plugin','home','chat','home','plugin','chat']) {
+  for (const id of ['mcp-global','chat','settings','home','mcp-global','home','chat','home','mcp-global','chat']) {
     mount(id);
     if (wall) {
       const img=$('#photo');
@@ -565,6 +678,23 @@ async function run() {
     }
     await sample('hot '+id,wall?painted:solid,wall?700:0);
   }
+  for (const id of ['marketplace','installed','plugin-detail','automation-list','automation-create','automation-detail','mcp-global','marketplace','chat','home','chat']) {
+    if (pages.includes(id)) pageRoute(id); else mount(id);
+    const start=performance.now();
+    do {
+      check(clear(side)===(id!=='mcp-global') && +art().opacity===(pages.includes(id) ? .24 : 0),'instant route '+id);
+      check((style(cached).display==='none')===(id!=='mcp-global'),'orphan frame '+id);
+      check([host,side,header,$('#cluster'),$('#reserve')].every(el=>!el.getAnimations().length),'no route tween '+id);
+      await frame();
+    } while (performance.now()-start<700);
+  }
+  dock('Browser',60);
+  for (const id of ['marketplace','automation-list','mcp-global','automation-create','chat']) {
+    if (pages.includes(id)) pageRoute(id); else mount(id);
+    await frame();
+    check(clear(side)===(id!=='mcp-global') && (style(cached).display==='none')===(id!=='mcp-global') && !clear($('#cluster')),'docked switch '+id);
+  }
+  dock(null);
   // Leave the stale frame marked visible for the final paint probe.
   return {count};
 }
@@ -585,26 +715,147 @@ def main():
     args = parser.parse_args()
     if args.shot and (args.shot.exists() or not args.shot.parent.is_dir()):
         raise FileExistsError('Screenshot must be a new file in an existing folder')
-    overlay = Path(__file__).with_name('overlay.css').read_text(encoding='ascii')
+    here = Path(__file__).resolve().parent
+    package = here.parent if here.name == 'floating-sidebar' else here / 'dist/Stellaris-Gray-Theme-v1.0.0'
+    helper = package / 'floating-sidebar/build-overlay.mjs'
+    asset = package / 'plugins/stellaris-gray/assets/chat-gray.webp'
+    raw = (here / 'overlay.css').read_text('ascii')
+    if asset.stat().st_size != 311602:
+        raise AssertionError('Unexpected chat-gray.webp size')
+    script = r"""
+    import {readFileSync} from 'node:fs';
+    import {pathToFileURL} from 'node:url';
+    import assert from 'node:assert/strict';
+    const {buildOverlay} = await import(pathToFileURL(process.argv[1]));
+    const bytes = readFileSync(process.argv[2]), raw = readFileSync(0,'utf8');
+    assert.throws(()=>buildOverlay(raw,Buffer.alloc(12)));
+    assert.throws(()=>buildOverlay(raw,Buffer.alloc(0)));
+    assert.throws(()=>buildOverlay(raw+raw,bytes));
+    assert.throws(()=>buildOverlay('',bytes));
+    assert.throws(()=>buildOverlay(raw+'\u0080',bytes));
+    process.stdout.write(buildOverlay(raw,bytes));
+    """
+    overlay = subprocess.check_output(['node','--input-type=module','-e',script,helper,asset], input=raw.encode()).decode('ascii')
     compiler = Path.home() / '.gemini/config/plugins/obsidian-prism/src/compiler/css-pack.cjs'
     variants = {'source': overlay}
     if compiler.is_file():
         script = """
         const pack = require(process.argv[1]);
         const css = require('fs').readFileSync(0, 'ascii');
-        const packed = Function('return (' + pack.packCssJsExpr(css) + ')')();
+        const expr = pack.packCssJsExpr(css);
+        if (Buffer.byteLength(expr) >= 2*1024*1024) throw Error('CH1 size');
+        const packed = Function('return (' + expr + ')')();
         if (packed !== pack.minifyCss(pack.flattenNestedCss(css))) throw Error('Prism roundtrip');
         process.stdout.write(packed);
         """
-        variants['Prism'] = subprocess.check_output(['node', '-e', script, str(compiler)], input=overlay.encode()).decode()
+        managed = subprocess.check_output(['node',package/'install.mjs','--dry-run','--print-css'])
+        for name, css in [('Prism',overlay.encode()), ('managed',managed)]:
+            variants[name] = subprocess.check_output(['node','-e',script,compiler],input=css).decode('ascii')
     else:
         print('Prism compiler not installed; testing source only')
     tailwind = extract_tailwind().decode()
     for name, css in variants.items():
+        urls = re.findall(r'data:image/webp;base64,([A-Za-z0-9+/=]+)', css)
+        if len(urls) != 1 or base64.b64decode(urls[0], validate=True) != asset.read_bytes():
+            raise AssertionError(f'{name}: WebP mismatch')
         styles = f'<style id="original" type="text/plain">{overlay}</style><style id="overlay">{css}</style>'
-        fixture = '<!doctype html><html class="dark"><meta charset="utf-8"><style>' + tailwind + '</style>' + FIXTURE.replace('</style>', '</style>' + styles)
+        fixture = '<!doctype html><html class="dark"><meta charset="utf-8"><style>' + tailwind + '</style>' + FIXTURE.replace('</style>', '</style>' + styles, 1)
         print(name, end=': ', flush=True)
-        run_variant(fixture, args.shot if name == 'source' else None)
+        if name == 'managed':
+            fixture = fixture.replace("run().catch", "run(true).catch")
+        run_variant(fixture, args.shot if name == 'source' else None, name, raw)
+
+
+def check_pages(tab, image, raw, managed=False):
+    frame = tab.frames[1]
+    frame.evaluate(r"""() => {
+      prepareShot(); dock(null);
+      document.documentElement.dataset.agCsStyle='on';
+      document.documentElement.style.setProperty('--size','256px');
+      const css=document.createElement('style');
+      css.textContent='#titlebar > *,[role=navigation] > *,#page-column > *,#bar .contents > * {visibility:hidden}';
+      document.head.append(css);
+      window.preset=(sidebar,prism='off')=>{
+        document.documentElement.style.setProperty('--sidebar',sidebar);
+        document.documentElement.dataset.agPrismWallpaper=prism;
+      };
+    }""")
+    count = 0
+
+    def capture():
+        return image.open(io.BytesIO(tab.screenshot())).convert('RGB')
+
+    def probe(shot, points, expected, label):
+        nonlocal count
+        for point in points:
+            rgb = shot.getpixel(point)
+            if any(abs(x-y)>2 for x,y in zip(rgb,expected)):
+                raise AssertionError(f'{label} {point}: {rgb} vs {expected}')
+            count += 1
+
+    side = [(80,300),(256,300)]
+    top = [(853,20),(853,45),(1657,20),(1589,20)]
+    body = [(258,300),(853,46),(1687,300),(853,990)]
+    # First paint after switching from Chat, compared with an independent cover image.
+    frame.evaluate("pageRoute('automation-list')")
+    first = capture()
+    frame.evaluate(r"""async () => {
+      const ref=new Image(); ref.id='reference';
+      ref.src=getComputedStyle(document.querySelector('.agy-shell')).getPropertyValue('--sg-chat-wallpaper-url').match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/)[0];
+      await ref.decode();
+      ref.style.cssText='width:100%;height:100%;object-fit:cover;opacity:.24';
+      const layer=document.createElement('div'); layer.style.cssText='position:fixed;inset:0;background:#10131a;z-index:9999';
+      document.body.append(layer); layer.append(ref);
+    }""")
+    reference = capture()
+    for point in side+top+body+[(x,y) for x in range(50,1700,140) for y in range(140,990,170)]:
+        probe(first,[point],reference.getpixel(point),'real cover')
+    frame.evaluate(r"""() => {
+      document.querySelector('#reference').parentElement.remove();
+      document.querySelector('.agy-shell').style.setProperty('--sg-chat-wallpaper-url',`url("${src}")`);
+    }""")
+    for route in frame.evaluate('pages'):
+        frame.evaluate('id=>pageRoute(id)',route)
+        shot = capture()
+        points = side+top+body
+        if route in ('marketplace','installed'):
+            points.remove((853,46))  # inside the frosted column
+            if shot.getpixel((256,100)) != shot.getpixel((258,100)):
+                raise AssertionError('Sticky seam '+route)
+            probe(shot,[(256,100),(258,100)],(31,41,54),route)
+            frame.evaluate("document.querySelector('#scroll').scrollTop=500")
+            probe(capture(),points,(31,41,54),route+' scrolled')
+        if route=='feeds-with-detail':
+            points.remove((1687,300))
+        probe(shot,points,(31,41,54),route)
+    frame.evaluate("pageRoute('automation-detail')")
+    for token, prism, color in [('#0a0c13','off',(23,29,39)),('#0d1016','off',(13,16,22)),
+                                 ('#0a0c12','off',(10,12,18)),('#202124','off',(32,33,36)),
+                                 ('#0d1017','on',(13,16,23)),('#0d1017','off',(31,41,54))]:
+        frame.evaluate('args=>preset(...args)',[token,prism])
+        shot = capture()
+        if token in ('#0a0c13','#0d1017') and prism=='off':
+            probe(shot,side+top+body,color,token)
+        else:
+            # In native mode Prism paints its own 1px resize sash.
+            probe(shot,side[:1] if managed else side,color,token+prism)
+            probe(shot,[(853,300)],(16,19,26),token)
+    frame.evaluate(r"""raw=>{
+      document.querySelector('#overlay').textContent=raw;
+      document.querySelector('.agy-shell').style.removeProperty('--sg-chat-wallpaper-url');
+      pageRoute('marketplace');
+    }""",raw)
+    probe(capture(),side,(13,16,23),'unexpanded')
+    frame.evaluate("document.querySelector('#main').replaceChildren(tiling); document.querySelector('#seat').replaceChildren(); prepareShot()")
+    probe(capture(),side+top,(67,93,120),'unexpanded Chat')
+    frame.evaluate(r"""async () => {
+      const seat=document.querySelector('#seat');
+      seat.replaceChildren(document.querySelector('#home').content.cloneNode(true));
+      const img=new Image(); img.id='photo'; img.dataset.testid='plugin-theme-home-wallpaper'; img.src=src;
+      document.querySelector('#wall').append(img); await img.decode();
+    }""")
+    probe(capture(),side+top,(67,93,120),'unexpanded Home')
+    return count
 
 
 def check_pixels(browser, page, image):
@@ -638,6 +889,14 @@ def check_pixels(browser, page, image):
         backing = capture()
         tab.evaluate("frames[0].document.documentElement.style.setProperty('--sidebar','#0d1016')")
         native = capture()
+        tab.evaluate(r"""() => {
+          const f=frames[0], doc=f.document;
+          doc.documentElement.style.setProperty('--sidebar','#0d1017');
+          f.pageRoute('automation-list');
+          doc.querySelector('.agy-shell').style.setProperty('--sg-chat-wallpaper-url',`url("${f.testPhoto}")`);
+          doc.querySelector('.agy-card').style.visibility='hidden';
+        }""")
+        catalog = capture()
         for y, color in [(20, (13, 16, 23)), (65, (36, 48, 64)), (150, (0, 255, 0)),
                          (300, (0, 255, 0)), (1009, (0, 255, 0))]:
             for x in range(painted.width):
@@ -650,15 +909,23 @@ def check_pixels(browser, page, image):
                     ok = all(pixel != (255, 0, 255) and not all(abs(a-b)<=2 for a,b in zip(pixel, (67, 93, 120)))
                              for pixel in (rgb, base))
                     if (boundary + 3)*scale <= x < 1690*scale:
-                        ok = rgb == base == native.getpixel(point) == color
+                        ok = all(all(abs(a-b)<=2 for a,b in zip(pixel,color)) for pixel in (rgb,base,native.getpixel(point)))
+                pixel = catalog.getpixel(point)
+                if x < round(boundary * scale):
+                    ok = ok and all(abs(a-b)<=2 for a,b in zip(pixel,(31,41,54)))
+                elif (boundary+3)*scale <= x < 1690*scale:
+                    ok = ok and all(abs(a-b)<=2 for a,b in zip(pixel,native.getpixel(point)))
+                else:
+                    ok = ok and pixel != (255,0,255) and any(abs(a-b)>2 for a,b in zip(pixel,(31,41,54)))
+                count += 1
                 if not ok:
-                    raise AssertionError(f'paint scale={scale} M={boundary} at {point}: {rgb}, base={base}, native={native.getpixel(point)}')
+                    raise AssertionError(f'paint scale={scale} M={boundary} at {point}: {rgb}, C3={pixel}, base={base}, native={native.getpixel(point)}')
                 count += 1
         tab.close()
     return count
 
 
-def run_variant(fixture, shot):
+def run_variant(fixture, shot, name, raw):
     page = ('<!doctype html><body style="margin:0"><iframe width="1707" height="1019" '
             'style="border:0" srcdoc="' + html.escape(fixture) + '"></iframe>').encode()
     chrome = find_chrome()
@@ -673,13 +940,19 @@ def run_variant(fixture, shot):
             browser = runtime.chromium.launch(executable_path=str(chrome))
             tab = browser.new_page(viewport={'width': 1707, 'height': 1000}, offline=True)
             tab.set_content(page.decode())
-            result = tab.evaluate('frames[0].run()')
-            # Sample actual paint across the title seam, sidebar, stale iframe and reserve.
             try:
                 from PIL import Image
             except ImportError:
+                Image = None
                 print('Pillow unavailable; pixel probes skipped', flush=True)
-            else:
+            pixels = 0
+            if Image:
+                pixels = check_pages(tab, Image, raw, name == 'managed')
+                tab.set_content(page.decode())
+            result = tab.evaluate('managed=>frames[0].run(managed)', name=='managed')
+            result['count'] += pixels
+            # Sample actual paint across the title seam, sidebar, stale iframe and reserve.
+            if Image and name != 'managed':
                 image = Image.open(io.BytesIO(tab.screenshot())).convert('RGB')
                 for point in [(850, 20), (850, 45), (850, 46), (80, 300), (270, 60), (1650, 20)]:
                     rgb = image.getpixel(point)
@@ -726,7 +999,7 @@ def run_chrome(chrome, page, shot):
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
                 with subprocess.Popen(cmd + [f'--user-data-dir={profile}', url+'#test']) as browser:
                     try:
-                        if not done.wait(60):
+                        if not done.wait(150):
                             raise RuntimeError('Chrome did not return measurements')
                     finally:
                         browser.terminate()

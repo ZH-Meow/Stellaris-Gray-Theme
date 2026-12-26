@@ -6,6 +6,7 @@
  * - 若检测到已安装 Obsidian Prism (黑曜棱镜)，自动备份并幂等注入「透明悬浮侧边栏 + 首页壁纸兼容补丁」，重编译缓存并热刷新当前窗口
  */
 
+import { buildOverlay, assertAscii } from './floating-sidebar/build-overlay.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +36,7 @@ const BLOCK_END = '/* === [STELLARIS-GRAY-FLOATING-SIDEBAR:END] === */';
 const LEGACY_HEADER = '/* === Stellaris Gray Floating Sidebar Overlay (Antigravity 2.43.1) === */';
 
 function log(msg) {
+  if (isDryRun && args.has('--print-css')) return;
   console.log(`[Stellaris-Gray] ${msg}`);
 }
 
@@ -53,11 +55,7 @@ function stripAsciiCommentsAndBuildBlock(rawOverlayCss) {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .trim();
   const block = `${BLOCK_START}\n${body}\n${BLOCK_END}`;
-  for (let i = 0; i < block.length; i++) {
-    if (block.charCodeAt(i) >= 128) {
-      throw new Error(`Non-ASCII character detected in CSS block at index ${i}`);
-    }
-  }
+  assertAscii(block);
   return block;
 }
 
@@ -208,7 +206,8 @@ function runInstall() {
       log(`已备份原始 style.css 至 ${prismBackupPath}`);
     }
     const rawOverlay = fs.readFileSync(overlayCssPath, 'utf8');
-    const overlayBlock = stripAsciiCommentsAndBuildBlock(rawOverlay);
+    const art = fs.readFileSync(path.join(sourceThemeDir, 'assets', 'chat-gray.webp'));
+    const overlayBlock = stripAsciiCommentsAndBuildBlock(buildOverlay(rawOverlay, art));
     const integrate = css => `${applyPrismCompatPatches(removeExistingOverlayBlock(css))}\n${overlayBlock}\n`;
     const nextCss = integrate(origCss);
     if (isDryRun && integrate(nextCss) !== nextCss) {
@@ -221,6 +220,7 @@ function runInstall() {
       }
     }
 
+    if (isDryRun && args.has('--print-css')) return process.stdout.write(nextCss);
     if (!isDryRun) {
       fs.writeFileSync(prismStylePath, nextCss, 'utf8');
       rebuildAndHotInjectPrism();

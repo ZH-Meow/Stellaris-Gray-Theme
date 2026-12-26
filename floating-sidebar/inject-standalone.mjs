@@ -10,6 +10,8 @@
  *   node floating-sidebar/inject-standalone.mjs --remove  # 立即从当前窗口卸载悬浮侧栏样式
  */
 
+import { buildOverlay } from './build-overlay.mjs';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -91,7 +93,19 @@ function evalInPage(wsUrl, expression) {
   });
 }
 
-function buildMountExpr(cssText) {
+const asset = path.join(__dirname, '../plugins/stellaris-gray/assets/chat-gray.webp');
+let cached;
+function overlay() {
+  const stamp = [OVERLAY_PATH, asset].map(file => fs.statSync(file).mtimeMs).join(':');
+  if (cached?.stamp !== stamp) {
+    const css = buildOverlay(fs.readFileSync(OVERLAY_PATH, 'utf8'), fs.readFileSync(asset));
+    const hash = createHash('sha256').update(css).digest('hex').slice(0, 16);
+    cached = { stamp, hash, mount: buildMountExpr(css, hash) };
+  }
+  return cached;
+}
+
+function buildMountExpr(cssText, hash) {
   return `(() => {
     const id = ${JSON.stringify(STYLE_ID)};
     const css = ${JSON.stringify(cssText)};
@@ -101,7 +115,8 @@ function buildMountExpr(cssText) {
       el.id = id;
       (document.head || document.documentElement).appendChild(el);
     }
-    if (el.textContent !== css) el.textContent = css;
+    el.textContent = css;
+    el.dataset.sgHash = ${JSON.stringify(hash)};
     return { ok: true, status: 'mounted' };
   })()`;
 }
@@ -125,13 +140,14 @@ async function syncOnce(silent = false) {
   const res = await fetch(`http://127.0.0.1:${port}/json/list`);
   const targets = await res.json();
   const pages = targets.filter((t) => t.type === 'page' && t.webSocketDebuggerUrl && !String(t.url || '').startsWith('devtools://'));
-  const css = isRemove ? '' : fs.readFileSync(OVERLAY_PATH, 'utf8');
-  const expr = isRemove ? buildRemoveExpr() : buildMountExpr(css);
-
+  const bundle = isRemove ? null : overlay();
+  const probe = `document.getElementById(${JSON.stringify(STYLE_ID)})?.dataset.sgHash`;
   let count = 0;
   for (const page of pages) {
     try {
-      await evalInPage(page.webSocketDebuggerUrl, expr);
+      const ws = page.webSocketDebuggerUrl;
+      if (isRemove) await evalInPage(ws, buildRemoveExpr());
+      else if (await evalInPage(ws, probe) !== bundle.hash) await evalInPage(ws, bundle.mount);
       count++;
       if (!silent) console.log(`[✓] 已${isRemove ? '移除' : '挂载'}悬浮侧栏样式: ${page.title || page.url}`);
     } catch (e) {
